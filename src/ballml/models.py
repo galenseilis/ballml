@@ -1,3 +1,6 @@
+'''Module with models and associated objects.'''
+
+
 class Ball:
     '''A metric-induced ball'''
     def __init__(self, center, radius, metric):
@@ -18,4 +21,7 @@ class Ball:
 
     def balls_intersect(self, ball):
         '''Indicates whether this ball intersects with another ball.'''
-        ...
+        distance_between_centers = self.metric(self.center, ball.center)
+        sum_of_radii = self.radius + ball.radius
+        return distance_between_centers < sum_of_radii
+

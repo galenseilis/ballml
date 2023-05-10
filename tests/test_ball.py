@@ -2,7 +2,7 @@ import unittest
 
 from models import Ball
 
-class TestBall(unittest.TestCase):
+class Test1DBall(unittest.TestCase):
     def setUp(self):
         self.metric = lambda x, y: abs(x - y)  # metric for 1D space
         self.ball1 = Ball(0, 5, self.metric)  # ball centered at 0 with radius 5
