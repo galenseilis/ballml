@@ -1,0 +1,10 @@
+Some links to various distance functions:
+- https://stackoverflow.com/questions/1401712/how-can-the-euclidean-distance-be-calculated-with-numpy
+- https://stackoverflow.com/questions/17388213/find-the-similarity-metric-between-two-strings
+- https://biopython.org/docs/1.75/api/Bio.pairwise2.html
+- https://www.tutorialspoint.com/biopython/biopython_sequence_alignments.htm
+- https://stackoverflow.com/questions/6690739/high-performance-fuzzy-string-comparison-in-python-use-levenshtein-or-difflib
+- https://en.wikipedia.org/wiki/Metric_space
+
+Performance Diagnostics
+https://github.com/nschloe/perfplot
