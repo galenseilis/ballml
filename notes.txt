@@ -8,3 +8,12 @@ Some links to various distance functions:
 
 Performance Diagnostics
 https://github.com/nschloe/perfplot
+
+Related mathematical theory
+- https://en.wikipedia.org/wiki/Cover_(topology)
+- https://en.wikipedia.org/wiki/Covering_number
+- https://en.wikipedia.org/wiki/Ball_(mathematics)
+- https://en.wikipedia.org/wiki/Sphere_packing#Unequal_sphere_packing
+- https://mathworld.wolfram.com/SpherePacking.html
+- https://en.wikipedia.org/wiki/Ball_(mathematics)
+
