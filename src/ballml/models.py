@@ -19,9 +19,20 @@ class Ball:
             return True
         return False
 
-    def balls_intersect(self, ball):
+    def balls_intersect(self, other_ball):
         '''Indicates whether this ball intersects with another ball.'''
-        distance_between_centers = self.metric(self.center, ball.center)
-        sum_of_radii = self.radius + ball.radius
+        distance_between_centers = self.metric(self.center, other_ball.center)
+        sum_of_radii = self.radius + other_ball.radius
         return distance_between_centers < sum_of_radii
+        
+    def balls_touch(self, other_ball):
+        '''Indicates whether this ball just touches another ball.'''
+        distance_between_centers = self.metric(self.center, other_ball.center)
+        sum_of_radii = self.radius + other_ball.radius
+        return distance_between_centers == sum_of_radii
 
+class BallCoverClassifier:
+    ...
+
+class BallCoverRegressor:
+    ...
