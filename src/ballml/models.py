@@ -36,3 +36,9 @@ class BallCoverClassifier:
 
 class BallCoverRegressor:
     ...
+
+def RandomArrangementClassifier:
+    '''Ensemble of BallCoverClassifier.'''
+
+def RandomArrangementRegressor:
+    '''Ensemble of BallCoverRegressor.'''
