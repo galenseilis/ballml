@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -11,12 +11,16 @@ authors = [
 description = "A machine learning package with some ballsy models."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "GPL-3.0-only"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
 
 [project.urls]
 "Homepage" = "https://github.com/galenseilis/ballml"
 "Bug Tracker" = "https://github.com/galenseilis/ballml/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
