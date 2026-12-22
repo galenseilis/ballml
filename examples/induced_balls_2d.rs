@@ -29,18 +29,25 @@ fn main() {
         let c = ball.center();
         println!(
             "  i={i} center=({:.2}, {:.2}) radius={:.3}",
-            c.x, c.y,
+            c.x,
+            c.y,
             ball.radius()
         );
     }
 
     // Show a query containment check.
     let query = Point { x: 2.4, y: 1.8 };
-    println!("\nQuery ({:.2}, {:.2}) containment (open boundary):", query.x, query.y);
+    println!(
+        "\nQuery ({:.2}, {:.2}) containment (open boundary):",
+        query.x, query.y
+    );
     for (i, ball) in cover.balls().enumerate() {
         let inside = ball.contains(&query, &l2, Boundary::Exclude);
         let d = ball.quasipseudometric_to(&query, &l2);
-        println!("  ball {i}: d={d:.3} radius={:.3} inside={inside}", ball.radius());
+        println!(
+            "  ball {i}: d={d:.3} radius={:.3} inside={inside}",
+            ball.radius()
+        );
     }
 
     let out_dir = PathBuf::from("examples/output");
@@ -78,15 +85,29 @@ fn render_svg(points: &[Point], radii: &[f64], query: &Point) -> String {
     let mut gx = 0.0;
     while gx <= 8.0 {
         let xx = sx(gx);
-        s.push_str(&format!("<line class='grid' x1='{xx:.1}' y1='{:.1}' x2='{xx:.1}' y2='{:.1}'/>\n", margin, height - margin));
-        s.push_str(&format!("<text x='{xx:.1}' y='{:.1}' text-anchor='middle'>{gx:.0}</text>\n", height - margin + 18.0));
+        s.push_str(&format!(
+            "<line class='grid' x1='{xx:.1}' y1='{:.1}' x2='{xx:.1}' y2='{:.1}'/>\n",
+            margin,
+            height - margin
+        ));
+        s.push_str(&format!(
+            "<text x='{xx:.1}' y='{:.1}' text-anchor='middle'>{gx:.0}</text>\n",
+            height - margin + 18.0
+        ));
         gx += 1.0;
     }
     let mut gy = 0.0;
     while gy <= 5.0 {
         let yy = sy(gy);
-        s.push_str(&format!("<line class='grid' x1='{:.1}' y1='{yy:.1}' x2='{:.1}' y2='{yy:.1}'/>\n", margin, width - margin));
-        s.push_str(&format!("<text x='28' y='{:.1}'>{gy:.0}</text>\n", yy + 4.0));
+        s.push_str(&format!(
+            "<line class='grid' x1='{:.1}' y1='{yy:.1}' x2='{:.1}' y2='{yy:.1}'/>\n",
+            margin,
+            width - margin
+        ));
+        s.push_str(&format!(
+            "<text x='28' y='{:.1}'>{gy:.0}</text>\n",
+            yy + 4.0
+        ));
         gy += 1.0;
     }
 
@@ -115,7 +136,8 @@ fn render_svg(points: &[Point], radii: &[f64], query: &Point) -> String {
         let color = colors[i % colors.len()];
         s.push_str(&format!(
             "<circle class='center' cx='{:.2}' cy='{:.2}' r='4' fill='{color}'/>\n",
-            sx(p.x), sy(p.y)
+            sx(p.x),
+            sy(p.y)
         ));
         s.push_str(&format!(
             "<text x='{:.2}' y='{:.2}' fill='{color}'>p{i} ({:.1},{:.1}) r={:.2}</text>\n",
@@ -130,7 +152,8 @@ fn render_svg(points: &[Point], radii: &[f64], query: &Point) -> String {
     // query
     s.push_str(&format!(
         "<circle class='query' cx='{:.2}' cy='{:.2}' r='4'/>\n",
-        sx(query.x), sy(query.y)
+        sx(query.x),
+        sy(query.y)
     ));
     s.push_str(&format!(
         "<text x='{:.2}' y='{:.2}'>query ({:.1},{:.1})</text>\n",

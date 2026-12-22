@@ -204,7 +204,10 @@ where
 /// For each point, the radius is the minimum forward quasipseudometric value to
 /// any other point (`j != i`). Returns [`BallError::NoNeighbors`] if fewer than
 /// two points are provided.
-pub fn induce_balls<'a, T, Q>(points: &'a [T], quasipseudometric: &Q) -> Result<Vec<Ball<'a, T>>, BallError>
+pub fn induce_balls<'a, T, Q>(
+    points: &'a [T],
+    quasipseudometric: &Q,
+) -> Result<Vec<Ball<'a, T>>, BallError>
 where
     Q: Quasipseudometric<T> + ?Sized,
 {
@@ -257,8 +260,8 @@ impl<'a, T> Ball<'a, T> {
     where
         Q: Quasipseudometric<T> + ?Sized,
     {
-        let nearest = nearest_neighbor(center, neighbors, quasipseudometric)
-            .ok_or(BallError::NoNeighbors)?;
+        let nearest =
+            nearest_neighbor(center, neighbors, quasipseudometric).ok_or(BallError::NoNeighbors)?;
         Ok(Self {
             center,
             radius: nearest.quasipseudometric,
@@ -502,9 +505,7 @@ where
     }
     let weights = weighting.weights(query, &candidates);
     if weights.len() != candidates.len() {
-        return Err(WeightingError::NotNormalized {
-            sum: f64::NAN,
-        });
+        return Err(WeightingError::NotNormalized { sum: f64::NAN });
     }
     let mut sum = 0.0_f64;
     for (index, weight) in weights.iter().copied().enumerate() {
@@ -679,7 +680,11 @@ impl<T, Y> LabeledBallCover<T, Y> {
     ///
     /// Returns [`BallError::LengthMismatch`] when point/target counts differ,
     /// or [`BallError::NoNeighbors`] when induction fails.
-    pub fn induce<Q>(points: Vec<T>, targets: Vec<Y>, quasipseudometric: &Q) -> Result<Self, BallError>
+    pub fn induce<Q>(
+        points: Vec<T>,
+        targets: Vec<Y>,
+        quasipseudometric: &Q,
+    ) -> Result<Self, BallError>
     where
         Q: Quasipseudometric<T> + ?Sized,
     {
@@ -738,7 +743,9 @@ impl<T, Y> LabeledBallCover<T, Y> {
         W: Weighting<T> + ?Sized,
         Y: WeightedMix,
     {
-        let candidates = self.cover.local_candidates(query, quasipseudometric, boundary);
+        let candidates = self
+            .cover
+            .local_candidates(query, quasipseudometric, boundary);
         self.predict_from_candidates(query, candidates, weighting)
     }
 
@@ -896,7 +903,8 @@ mod tests {
         let points = [0_i64, 2_i64, 4_i64];
         let query = 1_i64;
         let candidates = global_candidates(&query, &points, &abs_qp);
-        let weighted = weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
+        let weighted =
+            weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
         let sum: f64 = weighted.iter().map(|w| w.weight).sum();
         assert!((sum - 1.0).abs() < 1e-12);
         assert!(weighted[0].weight > weighted[2].weight); // closer point gets more weight
@@ -907,7 +915,8 @@ mod tests {
         let points = [0_i64, 2_i64, 4_i64];
         let query = 2_i64;
         let candidates = global_candidates(&query, &points, &abs_qp);
-        let weighted = weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
+        let weighted =
+            weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
         assert_eq!(weighted[1].weight, 1.0);
         assert_eq!(weighted[0].weight, 0.0);
         assert_eq!(weighted[2].weight, 0.0);
@@ -973,7 +982,12 @@ mod tests {
 
         // local uses induced balls: both points have radius 10, so both contain query 2
         let local = model
-            .predict_local(&2_i64, &abs_qp, &InverseDistanceWeighting::default(), Boundary::Exclude)
+            .predict_local(
+                &2_i64,
+                &abs_qp,
+                &InverseDistanceWeighting::default(),
+                Boundary::Exclude,
+            )
             .unwrap()
             .unwrap();
         assert!((local - 2.0).abs() < 1e-12);
@@ -988,7 +1002,12 @@ mod tests {
 
         // query 6: inside balls around 0 (d=6<7) and 7 (d=1<3), outside ball around 10 (d=4<3)
         let local = model
-            .predict_local(&6_i64, &abs_qp, &InverseDistanceWeighting::default(), Boundary::Exclude)
+            .predict_local(
+                &6_i64,
+                &abs_qp,
+                &InverseDistanceWeighting::default(),
+                Boundary::Exclude,
+            )
             .unwrap()
             .unwrap();
         let global = model

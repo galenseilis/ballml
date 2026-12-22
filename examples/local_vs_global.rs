@@ -40,7 +40,12 @@ fn main() {
             .unwrap()
             .unwrap();
         let l = model
-            .predict_local(&q, &abs_qp, &InverseDistanceWeighting::default(), Boundary::Exclude)
+            .predict_local(
+                &q,
+                &abs_qp,
+                &InverseDistanceWeighting::default(),
+                Boundary::Exclude,
+            )
             .unwrap()
             .unwrap_or(f64::NAN);
         global.push((q, g));
@@ -89,7 +94,9 @@ fn render_svg(
     ));
     s.push_str("<style>text{font-family:sans-serif;font-size:12px;} .axis{stroke:#333;stroke-width:1;} .grid{stroke:#ddd;stroke-width:1;} .global{fill:none;stroke:#1f77b4;stroke-width:2;} .local{fill:none;stroke:#d62728;stroke-width:2;} .point{fill:#111;} .label{font-size:13px;}</style>\n");
     s.push_str("<rect width='100%' height='100%' fill='white'/>\n");
-    s.push_str("<text x='50' y='24' class='label'>ballml: local vs global approximation (1D)</text>\n");
+    s.push_str(
+        "<text x='50' y='24' class='label'>ballml: local vs global approximation (1D)</text>\n",
+    );
 
     // grid / y ticks
     let mut y = 0.0;
