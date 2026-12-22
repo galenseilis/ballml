@@ -47,4 +47,5 @@ jobs:
           cargo run --example regression_and_classification
           cargo run --example noisy_and_heterogeneous
           cargo run --example learning_and_ensembles
+          cargo run --example indexing_and_streaming
           cargo run --features parallel --example learning_and_ensembles

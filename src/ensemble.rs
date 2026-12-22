@@ -207,6 +207,40 @@ impl<T, Y> BallCoverEnsemble<T, Y> {
             .collect();
         Ok(Y::weighted_mix(&items))
     }
+
+    /// Predicts mixed target values for a batch of queries in input order.
+    pub fn predict_batch<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<Y>>, WeightingError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+        Y: WeightedMix,
+    {
+        queries
+            .iter()
+            .map(|query| self.predict(query, quasipseudometric))
+            .collect()
+    }
+
+    /// Parallel batch version of [`predict_batch`](Self::predict_batch)
+    /// (requires the `parallel` feature).
+    #[cfg(feature = "parallel")]
+    pub fn predict_batch_parallel<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<Y>>, WeightingError>
+    where
+        T: Sync,
+        Y: WeightedMix + Send + Sync,
+        Q: Quasipseudometric<T> + Sync + ?Sized,
+    {
+        crate::parallel::map(queries, |query| self.predict(query, quasipseudometric))
+            .into_iter()
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -281,6 +315,21 @@ mod tests {
         assert_eq!(
             ensemble.set_member_weights(vec![0.5, 0.5, 0.5, 0.0]),
             Err(WeightingError::NotNormalized { sum: 1.5 })
+        );
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn predict_batch_parallel_matches_sequential() {
+        let points: Vec<f64> = (0..16).map(|i| i as f64).collect();
+        let targets: Vec<f64> = points.iter().map(|&x| 2.0 * x).collect();
+        let ensemble =
+            BallCoverEnsemble::fit(&base(), points, targets, &abs_qp, EnsembleConfig::default())
+                .unwrap();
+        let queries: Vec<f64> = (0..20).map(|i| i as f64 * 0.75).collect();
+        assert_eq!(
+            ensemble.predict_batch_parallel(&queries, &abs_qp).unwrap(),
+            ensemble.predict_batch(&queries, &abs_qp).unwrap()
         );
     }
 

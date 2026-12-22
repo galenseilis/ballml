@@ -11,7 +11,8 @@ The current core provides:
 - generic target mixing (`WeightedMix`), `BallCoverRegressor`, and `BallCoverClassifier` with `PredictionMode`
 - observation-error propagation (`NoisyTarget`, `VarianceWeighting`), heterogeneous domains (`HeterogeneousQp`), and empirical diagnostics (`qp_diagnostics`, `cover_diagnostics`)
 - parameter learning from labeled dissimilarity pairs (`learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp`) and deterministic ensembles (`BallCoverEnsemble`, `SeededRng`)
-- optional `parallel` feature for scoped-thread brute-force induction (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`)
+- pivot pruning under an asserted relaxed triangle bound (`PivotIndex`), streaming/out-of-core radius primitives (`streaming_radius`, `streaming_radii_chunked_indexed`), and batch/parallel queries
+- optional `parallel` feature for scoped-thread induction and batch prediction (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`, `predict_batch_parallel`)
 - deterministic synthetic datasets (`data`), evaluation metrics (`eval`), and dependency-free benchmarks
 
 ## Status
@@ -35,6 +36,7 @@ cargo run --example induced_balls_2d
 cargo run --example regression_and_classification
 cargo run --example noisy_and_heterogeneous
 cargo run --example learning_and_ensembles
+cargo run --example indexing_and_streaming
 ```
 
 Run dependency-free microbenchmarks:

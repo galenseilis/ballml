@@ -85,6 +85,8 @@ pub enum ParameterError {
     InvalidVariance { index: usize, variance: f64 },
     /// A target value must be finite.
     InvalidValue { value: f64 },
+    /// A relaxed triangle constant must be finite and at least 1.
+    InvalidRelaxedConstant { constant: f64 },
 }
 
 impl fmt::Display for ParameterError {
@@ -113,6 +115,10 @@ impl fmt::Display for ParameterError {
             ParameterError::InvalidValue { value } => {
                 write!(f, "target value must be finite, got {value}")
             }
+            ParameterError::InvalidRelaxedConstant { constant } => write!(
+                f,
+                "relaxed triangle constant must be finite and at least 1, got {constant}"
+            ),
         }
     }
 }

@@ -108,12 +108,12 @@ where
 ///
 /// `balls` is expected to correspond to the dataset points in order; the
 /// returned candidate index is the ball/point index.
-pub fn local_candidates<'a, T, Q>(
+pub fn local_candidates<'b, T, Q>(
     query: &T,
-    balls: &'a [Ball<'a, T>],
+    balls: &[Ball<'b, T>],
     quasipseudometric: &Q,
     boundary: Boundary,
-) -> Vec<Candidate<'a, T>>
+) -> Vec<Candidate<'b, T>>
 where
     Q: Quasipseudometric<T> + ?Sized,
 {
@@ -132,6 +132,72 @@ where
             }
         })
         .collect()
+}
+
+/// Returns one candidate list per query for all points (global approximation).
+pub fn global_candidates_batch<'a, T, Q>(
+    queries: &[T],
+    points: &'a [T],
+    quasipseudometric: &Q,
+) -> Vec<Vec<Candidate<'a, T>>>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
+    queries
+        .iter()
+        .map(|query| global_candidates(query, points, quasipseudometric))
+        .collect()
+}
+
+/// Returns one candidate list per query for induced balls (local approximation).
+pub fn local_candidates_batch<'b, T, Q>(
+    queries: &[T],
+    balls: &[Ball<'b, T>],
+    quasipseudometric: &Q,
+    boundary: Boundary,
+) -> Vec<Vec<Candidate<'b, T>>>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
+    queries
+        .iter()
+        .map(|query| local_candidates(query, balls, quasipseudometric, boundary))
+        .collect()
+}
+
+/// Parallel batch version of [`global_candidates_batch`] (requires the
+/// `parallel` feature and `T: Sync`, `Q: Sync`).
+#[cfg(feature = "parallel")]
+pub fn global_candidates_batch_parallel<'a, T, Q>(
+    queries: &[T],
+    points: &'a [T],
+    quasipseudometric: &Q,
+) -> Vec<Vec<Candidate<'a, T>>>
+where
+    T: Sync,
+    Q: Quasipseudometric<T> + Sync + ?Sized,
+{
+    crate::parallel::map(queries, |query| {
+        global_candidates(query, points, quasipseudometric)
+    })
+}
+
+/// Parallel batch version of [`local_candidates_batch`] (requires the
+/// `parallel` feature and `T: Sync`, `Q: Sync`).
+#[cfg(feature = "parallel")]
+pub fn local_candidates_batch_parallel<'b, T, Q>(
+    queries: &[T],
+    balls: &[Ball<'b, T>],
+    quasipseudometric: &Q,
+    boundary: Boundary,
+) -> Vec<Vec<Candidate<'b, T>>>
+where
+    T: Sync,
+    Q: Quasipseudometric<T> + Sync + ?Sized,
+{
+    crate::parallel::map(queries, |query| {
+        local_candidates(query, balls, quasipseudometric, boundary)
+    })
 }
 
 /// Assigns weights to candidates using `weighting` and validates convexity.
@@ -276,5 +342,42 @@ mod tests {
         let mut indices: Vec<usize> = local.iter().map(|c| c.index).collect();
         indices.sort();
         assert_eq!(indices, vec![0, 1]);
+    }
+
+    #[test]
+    fn batch_candidates_match_single_queries() {
+        let points = [0_i64, 7_i64, 10_i64];
+        let queries = [1_i64, 6_i64, 9_i64];
+        let balls = induce_balls(&points, &abs_qp).unwrap();
+        assert_eq!(
+            global_candidates_batch(&queries, &points, &abs_qp),
+            queries
+                .iter()
+                .map(|q| global_candidates(q, &points, &abs_qp))
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            local_candidates_batch(&queries, &balls, &abs_qp, Boundary::Exclude),
+            queries
+                .iter()
+                .map(|q| local_candidates(q, &balls, &abs_qp, Boundary::Exclude))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn parallel_batch_candidates_match_sequential() {
+        let points: Vec<i64> = (0..20).map(|i| i * 2).collect();
+        let queries: Vec<i64> = (0..15).map(|i| i * 3 - 5).collect();
+        let balls = induce_balls(&points, &abs_qp).unwrap();
+        assert_eq!(
+            global_candidates_batch_parallel(&queries, &points, &abs_qp),
+            global_candidates_batch(&queries, &points, &abs_qp)
+        );
+        assert_eq!(
+            local_candidates_batch_parallel(&queries, &balls, &abs_qp, Boundary::Include),
+            local_candidates_batch(&queries, &balls, &abs_qp, Boundary::Include)
+        );
     }
 }

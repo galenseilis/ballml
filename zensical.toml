@@ -17,6 +17,7 @@ nav = [
     "concepts/weighting.md",
     "concepts/robustness-and-diagnostics.md",
     "concepts/learning-and-ensembles.md",
+    "concepts/indexing-and-streaming.md",
   ] },
   { "API guide" = "api.md" },
   { "Examples" = "examples.md" },

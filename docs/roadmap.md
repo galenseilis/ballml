@@ -19,7 +19,10 @@ Implemented (Rust prototype):
 - Empirical diagnostics for quasipseudometric properties and induced cover overlap (`qp_diagnostics`, `cover_diagnostics`)
 - Quasipseudometric parameter learning (`learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp`)
 - Deterministic subsample/bootstrap ensembles (`BallCoverEnsemble`, `SeededRng`)
-- Optional CPU-parallel brute-force induction and cached distance matrices (`parallel` feature)
+- Optional CPU-parallel brute-force induction and batch queries (`parallel` feature)
+- Pivot-based pruning index under an asserted relaxed triangle constant (`PivotIndex`)
+- Streaming/out-of-core radius primitives (`streaming_radius`, `streaming_radii_chunked`, `streaming_radii_chunked_indexed`)
+- Batch global/local candidate selection and model `predict_batch`
 - Deterministic synthetic datasets (`data`) and evaluation metrics (`eval`)
 - `from_parts` reconstruction for serialized cover/model state
 - Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`, `EvalError`, `LearningError`)
@@ -30,8 +33,8 @@ Implemented (Rust prototype):
 Not implemented yet:
 
 - missing/erroneous data handling (under design)
-- smart metric/quasipseudometric indexing beyond brute force
-- out-of-core workflows and GPU acceleration
+- full out-of-core model workflows (chunked cover induction and prediction from disk)
+- GPU acceleration experiments (NVIDIA/AMD)
 - stable public API / packaging
 
 ## Phase 0 — Foundation (complete)

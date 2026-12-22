@@ -10,6 +10,8 @@
 use crate::ball::induced_radius_at;
 use crate::ball::{induced_radii, NearestNeighbor};
 use crate::error::BallError;
+#[cfg(feature = "parallel")]
+use crate::parallel::worker_count;
 use crate::quasipseudometric::Quasipseudometric;
 
 /// A strategy for computing induced radii over a dataset.
@@ -39,16 +41,6 @@ impl<T> RadiusIndex<T> for BruteForceIndex {
     {
         induced_radii(points, quasipseudometric)
     }
-}
-
-/// Number of worker threads to use for parallel work, capped by `work_items`.
-#[cfg(feature = "parallel")]
-fn worker_count(work_items: usize) -> usize {
-    std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(1)
-        .min(work_items)
-        .max(1)
 }
 
 /// Computes induced radii in parallel over disjoint chunks of `points`

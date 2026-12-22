@@ -21,7 +21,8 @@ The current Rust core (`src/`) provides:
 - **`qp_diagnostics` / `cover_diagnostics`** — empirical quasipseudometric properties, neighbor graphs, and ball overlap.
 - **`learn_feature_weights` / `learn_lp_power` / `WeightedL1Qp`** — fit convex feature weights and Lp exponents from labeled dissimilarity pairs.
 - **`BallCoverEnsemble`** — deterministic subsample/bootstrap ensembles with convex member weights.
-- **`parallel` feature** — scoped-thread induction (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`).
+- **`PivotIndex` / `streaming_radius` / `streaming_radii_chunked_indexed`** — pivot pruning under an asserted relaxed triangle bound and lazy out-of-core radius computation.
+- **`parallel` feature** — scoped-thread induction and batch queries (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`, `predict_batch_parallel`).
 - **`data` / `eval`** — deterministic synthetic datasets, evaluation metrics, and `SeededRng`.
 
 ## Quick example

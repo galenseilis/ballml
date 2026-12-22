@@ -120,6 +120,31 @@ Generated plot (`examples/output/learning_and_ensembles.svg`):
 
 ![Single model vs bootstrap ensemble plot](assets/learning_and_ensembles.svg)
 
+## Indexing, streaming, and batch queries
+
+```bash
+cargo run --example indexing_and_streaming
+cargo run --features parallel --example indexing_and_streaming
+```
+
+This example compares brute-force radius induction with `PivotIndex` pruning,
+computes induced radii from streamed reference chunks with
+`streaming_radii_chunked_indexed`, and verifies batch candidate selection and
+prediction:
+
+- **Pivot pruning:** asserts a relaxed triangle constant `K = 1.0`, verifies
+  exact agreement with brute force, and prints evaluation counts for increasing
+  dataset sizes.
+- **Out-of-core radii:** streams three reference chunks while skipping each
+  point's own global index; results match `induced_radii`.
+- **Batch queries:** compares `global_candidates_batch`,
+  `local_candidates_batch`, and `predict_batch`; with `--features parallel`, also
+  checks `predict_batch_parallel`.
+
+Generated plot (`examples/output/indexing_and_streaming.svg`):
+
+![Pivot pruning evaluation count plot](assets/indexing_and_streaming.svg)
+
 ## Benchmarks
 
 ```bash

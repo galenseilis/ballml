@@ -167,6 +167,40 @@ impl<T, Y> BallCoverRegressor<T, Y> {
             ),
         }
     }
+
+    /// Predicts mixed target values for a batch of queries in input order.
+    pub fn predict_batch<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<Y>>, WeightingError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+        Y: WeightedMix,
+    {
+        queries
+            .iter()
+            .map(|query| self.predict(query, quasipseudometric))
+            .collect()
+    }
+
+    /// Parallel batch version of [`predict_batch`](Self::predict_batch)
+    /// (requires the `parallel` feature).
+    #[cfg(feature = "parallel")]
+    pub fn predict_batch_parallel<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<Y>>, WeightingError>
+    where
+        T: Sync,
+        Y: WeightedMix + Send + Sync,
+        Q: Quasipseudometric<T> + Sync + ?Sized,
+    {
+        crate::parallel::map(queries, |query| self.predict(query, quasipseudometric))
+            .into_iter()
+            .collect()
+    }
 }
 
 /// A predicted class label together with its convex-combination class weights.
@@ -313,6 +347,39 @@ where
             probabilities,
         }))
     }
+
+    /// Predicts a class for each query in a batch, in input order.
+    pub fn predict_batch<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<ClassPrediction<L>>>, WeightingError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        queries
+            .iter()
+            .map(|query| self.predict(query, quasipseudometric))
+            .collect()
+    }
+
+    /// Parallel batch version of [`predict_batch`](Self::predict_batch)
+    /// (requires the `parallel` feature).
+    #[cfg(feature = "parallel")]
+    pub fn predict_batch_parallel<Q>(
+        &self,
+        queries: &[T],
+        quasipseudometric: &Q,
+    ) -> Result<Vec<Option<ClassPrediction<L>>>, WeightingError>
+    where
+        T: Sync,
+        L: Send + Sync,
+        Q: Quasipseudometric<T> + Sync + ?Sized,
+    {
+        crate::parallel::map(queries, |query| self.predict(query, quasipseudometric))
+            .into_iter()
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -414,6 +481,75 @@ mod tests {
         assert_eq!(
             classifier.predict(&2_i64, &abs_qp).unwrap().unwrap().label,
             "low"
+        );
+    }
+
+    #[test]
+    fn predict_batch_matches_single_queries() {
+        let points = vec![0_i64, 7_i64, 10_i64];
+        let queries = vec![1_i64, 6_i64, 9_i64, 100_i64];
+        let regressor = BallCoverRegressor::new(
+            points.clone(),
+            vec![0.0_f64, 7.0, 100.0],
+            &abs_qp,
+            InverseDistanceWeighting::default(),
+            PredictionMode::Local(Boundary::Exclude),
+        )
+        .unwrap();
+        let classifier = BallCoverClassifier::new(
+            points,
+            vec!["a", "a", "b"],
+            &abs_qp,
+            InverseDistanceWeighting::default(),
+            PredictionMode::Local(Boundary::Exclude),
+        )
+        .unwrap();
+        assert_eq!(
+            regressor.predict_batch(&queries, &abs_qp).unwrap(),
+            queries
+                .iter()
+                .map(|q| regressor.predict(q, &abs_qp).unwrap())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            classifier.predict_batch(&queries, &abs_qp).unwrap(),
+            queries
+                .iter()
+                .map(|q| classifier.predict(q, &abs_qp).unwrap())
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn predict_batch_parallel_matches_sequential() {
+        let points: Vec<i64> = (0..20).map(|i| i * 2).collect();
+        let queries: Vec<i64> = (0..30).map(|i| i * 3 - 10).collect();
+        let regressor = BallCoverRegressor::new(
+            points.clone(),
+            points.iter().map(|&x| x as f64).collect(),
+            &abs_qp,
+            InverseDistanceWeighting::default(),
+            PredictionMode::Global,
+        )
+        .unwrap();
+        let classifier = BallCoverClassifier::new(
+            points,
+            vec!["x"; 20],
+            &abs_qp,
+            InverseDistanceWeighting::default(),
+            PredictionMode::Global,
+        )
+        .unwrap();
+        assert_eq!(
+            regressor.predict_batch_parallel(&queries, &abs_qp).unwrap(),
+            regressor.predict_batch(&queries, &abs_qp).unwrap()
+        );
+        assert_eq!(
+            classifier
+                .predict_batch_parallel(&queries, &abs_qp)
+                .unwrap(),
+            classifier.predict_batch(&queries, &abs_qp).unwrap()
         );
     }
 }

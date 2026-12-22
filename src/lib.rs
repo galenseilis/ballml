@@ -27,7 +27,12 @@
 //!   [`IntersectionRule`] make asymmetric behavior explicit.
 //! - [`nearest_neighbor`] / [`induce_balls`] / [`BallCover`]: induce
 //!   nearest-neighbor radii over a dataset, optionally via a [`RadiusIndex`]
-//!   such as [`DistanceMatrix`] to cache pairwise evaluations.
+//!   such as [`DistanceMatrix`] to cache pairwise evaluations, [`PivotIndex`]
+//!   to prune under an asserted relaxed triangle bound, or
+//!   `parallel_induced_radii` (with the `parallel` feature) for scoped-thread
+//!   induction.
+//! - [`streaming_radius`] / [`streaming_radii_chunked`]: lazy, out-of-core
+//!   radius computation against a fixed or chunked reference set.
 //! - [`Candidate`] / [`Weighting`] / [`InverseDistanceWeighting`]: select
 //!   global or local candidates and assign convex-combination weights.
 //! - [`WeightedMix`] / [`LabeledBallCover`]: mix target/"random variable" values
@@ -101,6 +106,8 @@
 //! cargo run --example induced_balls_2d
 //! cargo run --example regression_and_classification
 //! cargo run --example noisy_and_heterogeneous
+//! cargo run --example learning_and_ensembles
+//! cargo run --example indexing_and_streaming
 //! ```
 
 pub mod ball;
@@ -116,8 +123,12 @@ pub mod index;
 pub mod learn;
 pub mod model;
 pub mod noisy;
+#[cfg(feature = "parallel")]
+mod parallel;
+pub mod pivot;
 pub mod predict;
 pub mod quasipseudometric;
+pub mod streaming;
 pub mod weight;
 
 pub use ball::{
@@ -140,11 +151,17 @@ pub use learn::{
 };
 pub use model::{BallCoverClassifier, BallCoverRegressor, ClassPrediction, PredictionMode};
 pub use noisy::{NoisyTarget, VarianceWeighting};
+pub use pivot::PivotIndex;
 pub use predict::{LabeledBallCover, WeightedMix};
 pub use quasipseudometric::{
     DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric,
 };
-pub use weight::{
-    global_candidates, local_candidates, weight_candidates, Candidate, InverseDistanceWeighting,
-    WeightedCandidate, Weighting,
+pub use streaming::{
+    streaming_radii, streaming_radii_chunked, streaming_radii_chunked_indexed, streaming_radius,
 };
+pub use weight::{
+    global_candidates, global_candidates_batch, local_candidates, local_candidates_batch,
+    weight_candidates, Candidate, InverseDistanceWeighting, WeightedCandidate, Weighting,
+};
+#[cfg(feature = "parallel")]
+pub use weight::{global_candidates_batch_parallel, local_candidates_batch_parallel};

@@ -188,6 +188,44 @@ let cover = BallCover::induce_with(vec![0.0, 10.0], &ConstantRadius(2.0), &|a: &
 assert_eq!(cover.radii(), &[2.0, 2.0]);
 ```
 
+### Pivot pruning
+
+`PivotIndex` assumes a relaxed triangle constant `K >= 1` supplied by the
+caller and prunes forward quasipseudometric evaluations using cached values to
+and from farthest-first pivots. `verify` checks exact agreement with brute force:
+
+```rust
+use ballml::{BallCover, PivotIndex};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let points: Vec<f64> = (0..30).map(|i| i as f64 * 0.5).collect();
+let index = PivotIndex::build(points.clone(), &abs_qp, 4, 1.0).unwrap();
+assert!(index.verify(&points, &abs_qp).unwrap());
+let cover = BallCover::induce_with(points, &index, &abs_qp).unwrap();
+assert_eq!(cover.len(), 30);
+```
+
+### Streaming radii
+
+`streaming_radii_chunked_indexed` computes induced radii over globally indexed
+points against reference chunks, skipping each point's own index:
+
+```rust
+use ballml::{induced_radii, streaming_radii_chunked_indexed};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let points = vec![0.0_f64, 1.0, 3.0, 7.0];
+let chunks: &[&[f64]] = &[&points[..2], &points[2..]];
+let offsets = [0_usize, 2];
+let indexed: Vec<_> = points.iter().copied().enumerate().collect();
+let streamed: Vec<f64> = streaming_radii_chunked_indexed(indexed, chunks, &offsets, &abs_qp)
+    .map(|r| r.unwrap())
+    .collect();
+assert_eq!(streamed, induced_radii(&points, &abs_qp).unwrap());
+```
+
 ## Select candidates
 
 ```rust
@@ -201,6 +239,8 @@ let local = cover.local_candidates(&6.0, &abs_qp, Boundary::Exclude); // contain
 ```
 
 Each candidate contains `index`, `point`, and `quasipseudometric` (the query-to-point value).
+
+For multiple queries, `global_candidates_batch` and `local_candidates_batch` return one candidate list per query in input order; `predict_batch` on models and ensembles returns one prediction per query. With the `parallel` feature, `global_candidates_batch_parallel`, `local_candidates_batch_parallel`, and `predict_batch_parallel` compute the same results across scoped worker threads.
 
 ## Weight candidates
 
@@ -500,9 +540,11 @@ assert!(ensemble.predict(&2.0, &abs_qp).unwrap().is_some());
 ```
 
 With the optional `parallel` Cargo feature, `parallel_induced_radii`,
-`BallCover::induce_parallel`, and `DistanceMatrix::build_parallel` perform
-brute-force evaluation across scoped worker threads. See
-[Learning quasipseudometrics and ensembles](concepts/learning-and-ensembles.md).
+`BallCover::induce_parallel`, `DistanceMatrix::build_parallel`, and the
+`*_batch_parallel` query methods perform brute-force evaluation across scoped
+worker threads. See
+[Learning quasipseudometrics and ensembles](concepts/learning-and-ensembles.md)
+and [Indexing, streaming, and batch queries](concepts/indexing-and-streaming.md).
 
 ## Error types
 
@@ -512,7 +554,7 @@ Errors are separated by concern:
 |---|---|
 | `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `induced_radius_at`, `RadiusIndex::induced_radii`, `BallCover::from_parts` |
 | `LabeledCoverError` | `LabeledBallCover::induce` / `from_parts`, model constructors (wraps `BallError` via `Induction`) |
-| `ParameterError` | `LpQp::new`, `WeightedL1Qp::new`, `HeterogeneousQp::new` / `uniform`, `NoisyTarget::new`, `VarianceWeighting::new` |
+| `ParameterError` | `LpQp::new`, `WeightedL1Qp::new`, `HeterogeneousQp::new` / `uniform`, `NoisyTarget::new`, `VarianceWeighting::new`, `PivotIndex::build` |
 | `WeightingError` | `weight_candidates`, `predict_global`, `predict_local`, model `predict`, `BallCoverEnsemble::set_member_weights` / `predict` |
 | `EvalError` | `regression_metrics`, `classification_accuracy`, `qp_diagnostics`, `cover_diagnostics` |
 | `LearningError` | `learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp::from_pairs`, `BallCoverEnsemble::fit` |
