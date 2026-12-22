@@ -70,11 +70,21 @@ impl From<BallError> for LabeledCoverError {
     }
 }
 
-/// Errors returned when a quasipseudometric parameter is invalid.
+/// Errors returned when a quasipseudometric or target parameter is invalid.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParameterError {
     /// The exponent of an `L^p` quasipseudometric must be finite and positive.
     InvalidPower { power: f64 },
+    /// A feature scale must be finite and positive.
+    InvalidScale { index: usize, scale: f64 },
+    /// A categorical mismatch cost must be finite and non-negative.
+    InvalidMismatch { index: usize, mismatch: f64 },
+    /// Feature weights must form a convex combination matching the features.
+    InvalidFeatureWeights,
+    /// An observation variance must be finite and non-negative.
+    InvalidVariance { index: usize, variance: f64 },
+    /// A target value must be finite.
+    InvalidValue { value: f64 },
 }
 
 impl fmt::Display for ParameterError {
@@ -82,6 +92,26 @@ impl fmt::Display for ParameterError {
         match self {
             ParameterError::InvalidPower { power } => {
                 write!(f, "power must be finite and positive, got {power}")
+            }
+            ParameterError::InvalidScale { index, scale } => {
+                write!(
+                    f,
+                    "scale at feature {index} must be finite and positive, got {scale}"
+                )
+            }
+            ParameterError::InvalidMismatch { index, mismatch } => write!(
+                f,
+                "mismatch cost at feature {index} must be finite and non-negative, got {mismatch}"
+            ),
+            ParameterError::InvalidFeatureWeights => {
+                write!(f, "feature weights must be finite, non-negative, sum to 1, and match the number of features")
+            }
+            ParameterError::InvalidVariance { index, variance } => write!(
+                f,
+                "variance at index {index} must be finite and non-negative, got {variance}"
+            ),
+            ParameterError::InvalidValue { value } => {
+                write!(f, "target value must be finite, got {value}")
             }
         }
     }

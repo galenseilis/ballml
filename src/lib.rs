@@ -34,6 +34,8 @@
 //!   for global or local approximation.
 //! - [`BallCoverRegressor`] / [`BallCoverClassifier`] / [`PredictionMode`]:
 //!   high-level prediction APIs with local or global modes.
+//! - [`NoisyTarget`] / [`VarianceWeighting`]: observation-error propagation and
+//!   reliability-aware convex weighting.
 //! - [`qp_diagnostics`] / [`cover_diagnostics`]: empirical checks of
 //!   quasipseudometric properties, neighbor graphs, and ball overlap.
 //! - [`data`] / [`eval`]: deterministic synthetic datasets and evaluation
@@ -104,6 +106,7 @@ pub mod error;
 pub mod eval;
 pub mod index;
 pub mod model;
+pub mod noisy;
 pub mod predict;
 pub mod quasipseudometric;
 pub mod weight;
@@ -119,6 +122,7 @@ pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, Weighti
 pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
 pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
 pub use model::{BallCoverClassifier, BallCoverRegressor, ClassPrediction, PredictionMode};
+pub use noisy::{NoisyTarget, VarianceWeighting};
 pub use predict::{LabeledBallCover, WeightedMix};
 pub use quasipseudometric::{
     DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric,
