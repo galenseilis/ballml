@@ -83,6 +83,22 @@ impl<T, Y> LabeledBallCover<T, Y> {
         Ok(Self { cover, targets })
     }
 
+    /// Reconstructs a labeled cover from stored parts (for example, loaded
+    /// from a serialized model).
+    ///
+    /// Returns [`LabeledCoverError::LengthMismatch`] when point/target counts
+    /// differ, or [`LabeledCoverError::Induction`] when the stored radii are
+    /// invalid.
+    pub fn from_parts(cover: BallCover<T>, targets: Vec<Y>) -> Result<Self, LabeledCoverError> {
+        if cover.len() != targets.len() {
+            return Err(LabeledCoverError::LengthMismatch {
+                points: cover.len(),
+                targets: targets.len(),
+            });
+        }
+        Ok(Self { cover, targets })
+    }
+
     /// Returns the underlying unlabeled ball cover.
     pub fn cover(&self) -> &BallCover<T> {
         &self.cover

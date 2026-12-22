@@ -2,7 +2,7 @@
 
 use crate::ball::{Ball, Boundary};
 use crate::error::BallError;
-use crate::index::{BruteForceIndex, RadiusIndex};
+use crate::index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
 use crate::quasipseudometric::Quasipseudometric;
 use crate::weight::Candidate;
 
@@ -42,6 +42,40 @@ impl<T> BallCover<T> {
         I: RadiusIndex<T> + ?Sized,
     {
         let radii = index.induced_radii(&points, quasipseudometric)?;
+        Ok(Self { points, radii })
+    }
+
+    /// Builds a cover from a precomputed [`DistanceMatrix`] without re-evaluating
+    /// the quasipseudometric.
+    pub fn from_matrix<Q>(
+        matrix: DistanceMatrix<T>,
+        quasipseudometric: &Q,
+    ) -> Result<Self, BallError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        let radii = matrix.induced_radii(matrix.points(), quasipseudometric)?;
+        Ok(Self {
+            points: matrix.into_points(),
+            radii,
+        })
+    }
+
+    /// Reconstructs a cover from stored points and radii (for example, loaded
+    /// from a serialized model).
+    ///
+    /// Returns [`BallError::LengthMismatch`] when lengths differ or
+    /// [`BallError::NegativeRadius`] when any radius is negative.
+    pub fn from_parts(points: Vec<T>, radii: Vec<f64>) -> Result<Self, BallError> {
+        if points.len() != radii.len() {
+            return Err(BallError::LengthMismatch {
+                points: points.len(),
+                radii: radii.len(),
+            });
+        }
+        if let Some(&radius) = radii.iter().find(|&&r| r < 0.0) {
+            return Err(BallError::NegativeRadius { radius });
+        }
         Ok(Self { points, radii })
     }
 
@@ -150,6 +184,24 @@ mod tests {
         assert_eq!(
             BallCover::induce(vec![0_i64], &abs_qp).unwrap_err(),
             BallError::NoNeighbors
+        );
+    }
+
+    #[test]
+    fn from_parts_validates_stored_cover() {
+        let cover = BallCover::from_parts(vec![0_i64, 10_i64], vec![10.0, 10.0]).unwrap();
+        assert_eq!(cover.radii(), &[10.0, 10.0]);
+
+        assert_eq!(
+            BallCover::from_parts(vec![0_i64, 10_i64], vec![10.0]).unwrap_err(),
+            BallError::LengthMismatch {
+                points: 2,
+                radii: 1
+            }
+        );
+        assert_eq!(
+            BallCover::from_parts(vec![0_i64], vec![-1.0]).unwrap_err(),
+            BallError::NegativeRadius { radius: -1.0 }
         );
     }
 }

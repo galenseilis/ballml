@@ -23,9 +23,11 @@
 //!   implementations include [`EuclideanQp`], [`ManhattanQp`], [`LpQp`],
 //!   [`DiscreteQp`], and [`HammingQp`].
 //! - [`Ball`]: borrowed center + radius; can test containment/intersection and
-//!   report raw quasipseudometric values.
+//!   report raw quasipseudometric values. [`Direction`] and
+//!   [`IntersectionRule`] make asymmetric behavior explicit.
 //! - [`nearest_neighbor`] / [`induce_balls`] / [`BallCover`]: induce
-//!   nearest-neighbor radii over a dataset, optionally via a [`RadiusIndex`].
+//!   nearest-neighbor radii over a dataset, optionally via a [`RadiusIndex`]
+//!   such as [`DistanceMatrix`] to cache pairwise evaluations.
 //! - [`Candidate`] / [`Weighting`] / [`InverseDistanceWeighting`]: select
 //!   global or local candidates and assign convex-combination weights.
 //! - [`WeightedMix`] / [`LabeledBallCover`]: mix target/"random variable" values
@@ -88,16 +90,21 @@
 
 pub mod ball;
 pub mod cover;
+pub mod direction;
 pub mod error;
 pub mod index;
 pub mod predict;
 pub mod quasipseudometric;
 pub mod weight;
 
-pub use ball::{induce_balls, induced_radii, nearest_neighbor, Ball, Boundary, NearestNeighbor};
+pub use ball::{
+    induce_balls, induced_radii, nearest_neighbor, nearest_neighbor_with, Ball, Boundary,
+    NearestNeighbor,
+};
 pub use cover::BallCover;
+pub use direction::{Direction, IntersectionRule};
 pub use error::{BallError, LabeledCoverError, ParameterError, WeightingError};
-pub use index::{BruteForceIndex, RadiusIndex};
+pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
 pub use predict::{LabeledBallCover, WeightedMix};
 pub use quasipseudometric::{
     DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric,

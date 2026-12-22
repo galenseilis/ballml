@@ -9,6 +9,8 @@ pub enum BallError {
     NegativeRadius { radius: f64 },
     /// An induced radius requires at least one other point.
     NoNeighbors,
+    /// Point and radius counts do not match.
+    LengthMismatch { points: usize, radii: usize },
 }
 
 impl fmt::Display for BallError {
@@ -19,6 +21,12 @@ impl fmt::Display for BallError {
             }
             BallError::NoNeighbors => {
                 write!(f, "cannot induce a radius without neighboring points")
+            }
+            BallError::LengthMismatch { points, radii } => {
+                write!(
+                    f,
+                    "points and radii length mismatch: {points} points vs {radii} radii"
+                )
             }
         }
     }
@@ -116,3 +124,26 @@ impl fmt::Display for WeightingError {
 }
 
 impl std::error::Error for WeightingError {}
+
+/// Errors returned by evaluation utilities.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EvalError {
+    /// Prediction and actual slices have different lengths.
+    LengthMismatch { predicted: usize, actual: usize },
+    /// At least one slice is empty.
+    Empty,
+}
+
+impl fmt::Display for EvalError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EvalError::LengthMismatch { predicted, actual } => write!(
+                f,
+                "predicted and actual length mismatch: {predicted} vs {actual}"
+            ),
+            EvalError::Empty => write!(f, "cannot evaluate empty predictions"),
+        }
+    }
+}
+
+impl std::error::Error for EvalError {}

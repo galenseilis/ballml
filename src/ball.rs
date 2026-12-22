@@ -1,5 +1,6 @@
 //! Balls with borrowed centers and nearest-neighbor radius induction.
 
+use crate::direction::{Direction, IntersectionRule};
 use crate::error::BallError;
 use crate::quasipseudometric::Quasipseudometric;
 
@@ -23,7 +24,7 @@ pub struct NearestNeighbor<'a, T> {
     pub quasipseudometric: f64,
 }
 
-/// Finds the nearest neighbor to `center` among `candidates`.
+/// Finds the nearest neighbor to `center` among `candidates` (forward direction).
 ///
 /// Returns the candidate with the minimum forward quasipseudometric value
 /// `d(center, candidate)`. If multiple candidates tie, the first minimum is
@@ -36,13 +37,30 @@ pub fn nearest_neighbor<'a, T, Q>(
 where
     Q: Quasipseudometric<T> + ?Sized,
 {
+    nearest_neighbor_with(center, candidates, quasipseudometric, Direction::Forward)
+}
+
+/// Finds the nearest neighbor to `center` among `candidates` in `direction`.
+///
+/// For [`Direction::Backward`], the value `d(candidate, center)` is minimized,
+/// which is useful for asymmetric quasipseudometrics. Ties keep the first
+/// minimum; returns `None` when `candidates` is empty.
+pub fn nearest_neighbor_with<'a, T, Q>(
+    center: &T,
+    candidates: &'a [T],
+    quasipseudometric: &Q,
+    direction: Direction,
+) -> Option<NearestNeighbor<'a, T>>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
     candidates
         .iter()
         .enumerate()
         .map(|(index, point)| NearestNeighbor {
             index,
             point,
-            quasipseudometric: quasipseudometric.value(center, point),
+            quasipseudometric: direction.value(center, point, quasipseudometric),
         })
         .min_by(|a, b| a.quasipseudometric.total_cmp(&b.quasipseudometric))
 }
@@ -178,21 +196,42 @@ impl<'a, T> Ball<'a, T> {
     }
 
     /// Returns whether `point` is contained in this ball under `boundary`.
+    ///
+    /// Uses the forward value `d(self.center, point)`; see
+    /// [`Ball::contains_with`] for backward checks.
     pub fn contains<Q>(&self, point: &T, quasipseudometric: &Q, boundary: Boundary) -> bool
     where
         Q: Quasipseudometric<T> + ?Sized,
     {
-        let value = quasipseudometric.value(self.center, point);
+        self.contains_with(point, quasipseudometric, boundary, Direction::Forward)
+    }
+
+    /// Returns whether `point` is contained in this ball in `direction`.
+    ///
+    /// For [`Direction::Backward`], tests `d(point, self.center)` against the
+    /// radius (a backward/pull-back ball).
+    pub fn contains_with<Q>(
+        &self,
+        point: &T,
+        quasipseudometric: &Q,
+        boundary: Boundary,
+        direction: Direction,
+    ) -> bool
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        let value = direction.value(self.center, point, quasipseudometric);
         match boundary {
             Boundary::Include => value <= self.radius,
             Boundary::Exclude => value < self.radius,
         }
     }
 
-    /// Returns whether this ball intersects another ball.
+    /// Returns whether this ball intersects another ball (forward rule).
     ///
     /// Uses the forward quasipseudometric value from `self.center` to
-    /// `other.center`. For asymmetric quasipseudometrics this is directional.
+    /// `other.center`. See [`Ball::intersects_with`] for explicit direction
+    /// rules under asymmetric quasipseudometrics.
     pub fn intersects<Q>(
         &self,
         other: &Ball<'_, T>,
@@ -202,11 +241,41 @@ impl<'a, T> Ball<'a, T> {
     where
         Q: Quasipseudometric<T> + ?Sized,
     {
-        let center_value = quasipseudometric.value(self.center, other.center);
+        self.intersects_with(
+            other,
+            quasipseudometric,
+            boundary,
+            IntersectionRule::Forward,
+        )
+    }
+
+    /// Returns whether this ball intersects another ball under `rule`.
+    ///
+    /// Each direction *reaches* when the corresponding center-to-center value
+    /// is at most `self.radius + other.radius` (or strictly less for
+    /// [`Boundary::Exclude`]). `rule` selects which direction(s) must reach.
+    pub fn intersects_with<Q>(
+        &self,
+        other: &Ball<'_, T>,
+        quasipseudometric: &Q,
+        boundary: Boundary,
+        rule: IntersectionRule,
+    ) -> bool
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
         let sum_of_radii = self.radius + other.radius;
-        match boundary {
-            Boundary::Include => center_value <= sum_of_radii,
-            Boundary::Exclude => center_value < sum_of_radii,
+        let reaches = |value: f64| match boundary {
+            Boundary::Include => value <= sum_of_radii,
+            Boundary::Exclude => value < sum_of_radii,
+        };
+        let forward = || reaches(quasipseudometric.value(self.center, other.center));
+        let backward = || reaches(quasipseudometric.value(other.center, self.center));
+        match rule {
+            IntersectionRule::Forward => forward(),
+            IntersectionRule::Backward => backward(),
+            IntersectionRule::Both => forward() && backward(),
+            IntersectionRule::Either => forward() || backward(),
         }
     }
 }
@@ -345,5 +414,46 @@ mod tests {
         // forward b->a: 0, sum 2 => inside/intersecting
         assert_eq!(b.quasipseudometric_to(&p0, &forward), 0.0);
         assert!(b.intersects(&a, &forward, Boundary::Exclude));
+    }
+
+    #[test]
+    fn direction_controls_containment_and_nearest_neighbor() {
+        // directed quasipseudometric: d(a,b) = max(b-a, 0)
+        let forward = |a: &i64, b: &i64| (*b - *a).max(0) as f64;
+        let center = 5_i64;
+        let candidates = [0_i64, 10_i64];
+
+        // Forward: d(5,10)=5, d(5,0)=0 => nearest is 0
+        let nn_fwd =
+            nearest_neighbor_with(&center, &candidates, &forward, Direction::Forward).unwrap();
+        assert_eq!(*nn_fwd.point, 0_i64);
+        assert_eq!(nn_fwd.quasipseudometric, 0.0);
+
+        // Backward: d(0,5)=5, d(10,5)=0 => nearest is 10
+        let nn_bwd =
+            nearest_neighbor_with(&center, &candidates, &forward, Direction::Backward).unwrap();
+        assert_eq!(*nn_bwd.point, 10_i64);
+        assert_eq!(nn_bwd.quasipseudometric, 0.0);
+
+        let ball = Ball::new(&center, 1.0).unwrap();
+        assert!(ball.contains_with(&0_i64, &forward, Boundary::Exclude, Direction::Forward));
+        assert!(!ball.contains_with(&0_i64, &forward, Boundary::Exclude, Direction::Backward));
+        assert!(ball.contains_with(&10_i64, &forward, Boundary::Exclude, Direction::Backward));
+    }
+
+    #[test]
+    fn intersection_rules_distinguish_directions() {
+        // directed quasipseudometric: d(a,b) = max(b-a, 0)
+        let forward = |a: &i64, b: &i64| (*b - *a).max(0) as f64;
+        let p0 = 0_i64;
+        let p3 = 3_i64;
+        let a = Ball::new(&p0, 1.0).unwrap();
+        let b = Ball::new(&p3, 1.0).unwrap();
+        // d(0,3)=3 > 2 (forward does not reach); d(3,0)=0 <= 2 (backward reaches)
+
+        assert!(!a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Forward));
+        assert!(a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Backward));
+        assert!(!a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Both));
+        assert!(a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Either));
     }
 }
