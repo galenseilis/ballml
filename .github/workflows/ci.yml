@@ -43,3 +43,4 @@ jobs:
           cargo run --example local_vs_global
           cargo run --example induced_balls_2d
           cargo run --example regression_and_classification
+          cargo run --example noisy_and_heterogeneous

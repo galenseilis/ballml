@@ -36,6 +36,8 @@
 //!   high-level prediction APIs with local or global modes.
 //! - [`NoisyTarget`] / [`VarianceWeighting`]: observation-error propagation and
 //!   reliability-aware convex weighting.
+//! - [`HeterogeneousQp`]: convex feature weighting over numeric, categorical,
+//!   and text fields.
 //! - [`qp_diagnostics`] / [`cover_diagnostics`]: empirical checks of
 //!   quasipseudometric properties, neighbor graphs, and ball overlap.
 //! - [`data`] / [`eval`]: deterministic synthetic datasets and evaluation
@@ -95,6 +97,7 @@
 //! cargo run --example local_vs_global
 //! cargo run --example induced_balls_2d
 //! cargo run --example regression_and_classification
+//! cargo run --example noisy_and_heterogeneous
 //! ```
 
 pub mod ball;
@@ -104,6 +107,7 @@ pub mod diagnostics;
 pub mod direction;
 pub mod error;
 pub mod eval;
+pub mod heterogeneous;
 pub mod index;
 pub mod model;
 pub mod noisy;
@@ -120,6 +124,7 @@ pub use diagnostics::{cover_diagnostics, qp_diagnostics, CoverDiagnostics, QpDia
 pub use direction::{Direction, IntersectionRule};
 pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, WeightingError};
 pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
+pub use heterogeneous::{FeatureSpec, FeatureValue, HeterogeneousQp};
 pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
 pub use model::{BallCoverClassifier, BallCoverRegressor, ClassPrediction, PredictionMode};
 pub use noisy::{NoisyTarget, VarianceWeighting};
