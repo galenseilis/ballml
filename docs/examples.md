@@ -57,6 +57,36 @@ Generated plot (`examples/output/induced_balls_2d.svg`):
 
 ![Induced 2D balls plot](assets/induced_balls_2d.svg)
 
+## Regression and classification
+
+```bash
+cargo run --example regression_and_classification
+```
+
+This example exercises the high-level `BallCoverRegressor` and
+`BallCoverClassifier` APIs together with deterministic synthetic datasets and
+evaluation utilities:
+
+- **Regression:** `noisy_linear_1d` generates 24 points; global and local
+  regressors are compared against the true line with `regression_metrics`
+  (MSE, MAE, RMSE).
+- **Classification:** `two_cluster_2d` generates two 2D clusters; a local
+  classifier with `EuclideanQp` is scored with `classification_accuracy`.
+
+Generated plot (`examples/output/regression_and_classification.svg`):
+
+![Regression and classification plot](assets/regression_and_classification.svg)
+
+## Benchmarks
+
+```bash
+cargo bench
+```
+
+Runs `benches/induction.rs`, a dependency-free timing harness that compares
+brute-force radius induction, cached `DistanceMatrix` induction, and global vs
+local regressor prediction.
+
 ## Notes
 
 - Example plot files are intentionally gitignored under `examples/output/`.

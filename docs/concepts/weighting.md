@@ -88,7 +88,7 @@ Built-in implementations:
 - `f64` — weighted mean.
 - `Vec<f64>` — elementwise weighted mean (all vectors must have the same length).
 
-This keeps the approximation layer generic: targets can be scalars, vectors, or future random-variable/distribution types.
+This keeps the approximation layer generic: targets can be scalars, vectors, or future random-variable/distribution types. `BallCoverClassifier` aggregates candidate weights per class instead, so its class probabilities also sum to 1 without renormalization.
 
 ## Why not the old formula?
 

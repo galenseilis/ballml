@@ -60,7 +60,30 @@ Custom quasipseudometrics can be closures or structs implementing `Quasipseudome
 
 ### Asymmetry is preserved
 
-The library uses the **forward** value `d(center, point)`. For asymmetric quasipseudometrics this means a ball is a forward ball, and intersection checks are directional (they use `self`'s quasipseudometric value toward the other center).
+The default direction is **forward**: `d(center, point)`. For asymmetric quasipseudometrics this means a ball is a forward ball, and intersection checks are directional by default (they use `self`'s forward value toward the other center).
+
+Explicit direction control is available via `Direction` (`Forward` / `Backward`) and `IntersectionRule` (`Forward`, `Backward`, `Both`, `Either`):
+
+```rust
+use ballml::{Ball, Boundary, Direction, IntersectionRule, nearest_neighbor_with};
+
+// Directed quasipseudometric: d(a, b) = max(b - a, 0)
+let forward = |a: &i64, b: &i64| (*b - *a).max(0) as f64;
+let p0 = 0_i64;
+let p3 = 3_i64;
+let a = Ball::new(&p0, 1.0).unwrap();
+let b = Ball::new(&p3, 1.0).unwrap();
+
+// d(0,3)=3 > 2 (forward misses), d(3,0)=0 <= 2 (backward reaches)
+assert!(!a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Forward));
+assert!(a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Backward));
+assert!(a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Either));
+
+assert!(a.contains_with(&p3, &forward, Boundary::Include, Direction::Backward));
+let candidates = [p3];
+let nn = nearest_neighbor_with(&p0, &candidates, &forward, Direction::Backward).unwrap();
+assert_eq!(nn.quasipseudometric, 0.0);
+```
 
 ## Induced balls
 

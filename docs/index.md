@@ -11,11 +11,12 @@ It explores a simple geometric idea: use a shared quasipseudometric to induce a 
 The current Rust core (`src/`) provides:
 
 - **`Quasipseudometric<T>`** — a trait for forward values `d(a, b) -> f64` (blanket-implemented for `Fn(&T, &T) -> f64` closures), with built-ins `EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, and `HammingQp`.
-- **`Ball<'a, T>`** — a borrowed center with an induced (or explicit) radius.
-- **`nearest_neighbor` / `induce_balls` / `BallCover` / `RadiusIndex`** — nearest-neighbor radius induction over a dataset, with a pluggable index strategy (`BruteForceIndex` by default).
+- **`Ball<'a, T>`** — a borrowed center with an induced (or explicit) radius, plus explicit `Direction`/`IntersectionRule` controls for asymmetric quasipseudometrics.
+- **`nearest_neighbor` / `induce_balls` / `BallCover` / `RadiusIndex` / `DistanceMatrix`** — nearest-neighbor radius induction with pluggable and cached strategies.
 - **`Boundary`** — explicit open/closed boundary policy (`Exclude` / `Include`).
 - **`Candidate` / `Weighting` / `InverseDistanceWeighting`** — candidate selection and convex-combination weighting.
-- **`WeightedMix` / `LabeledBallCover`** — generic target mixing for local/global approximation.
+- **`WeightedMix` / `LabeledBallCover` / `BallCoverRegressor` / `BallCoverClassifier`** — generic target mixing and local/global prediction via `PredictionMode`.
+- **`data` / `eval`** — deterministic synthetic datasets and evaluation metrics.
 
 ## Quick example
 

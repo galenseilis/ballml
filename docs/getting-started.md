@@ -22,9 +22,12 @@ The repository includes runnable examples that print diagnostics and write SVG p
 ```bash
 cargo run --example local_vs_global
 cargo run --example induced_balls_2d
+cargo run --example regression_and_classification
 ```
 
-See [Examples](examples.md) for what each example demonstrates.
+See [Examples](examples.md) for what each example demonstrates, and run
+`cargo bench` for dependency-free microbenchmarks. CI checks formatting,
+clippy, tests, rustdoc, and all examples on Rust changes.
 
 ## Build API docs (rustdoc)
 
@@ -62,12 +65,17 @@ The generated site is written to `site/` (configured in `zensical.toml`).
 │   ├── lib.rs          # crate docs and flat public re-exports
 │   ├── ball.rs         # Ball, Boundary, nearest neighbor, radius induction
 │   ├── cover.rs        # BallCover
-│   ├── error.rs        # BallError, LabeledCoverError, ParameterError, WeightingError
-│   ├── index.rs        # RadiusIndex and BruteForceIndex
+│   ├── data.rs         # deterministic synthetic datasets
+│   ├── direction.rs    # Direction and IntersectionRule
+│   ├── error.rs        # separated error types
+│   ├── eval.rs         # regression and classification metrics
+│   ├── index.rs        # RadiusIndex, BruteForceIndex, DistanceMatrix
+│   ├── model.rs        # BallCoverRegressor, BallCoverClassifier, PredictionMode
 │   ├── predict.rs      # WeightedMix and LabeledBallCover
 │   ├── quasipseudometric.rs  # Quasipseudometric trait and built-in implementations
 │   └── weight.rs       # candidates, Weighting, InverseDistanceWeighting
 ├── examples/           # runnable examples (plots go to examples/output/)
+├── benches/            # dependency-free induction/prediction benchmarks
 ├── docs/               # Zensical documentation
 ├── zensical.toml       # docs site configuration
 ├── .github/workflows/  # Rust CI and GitHub Pages docs deployment

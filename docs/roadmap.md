@@ -7,16 +7,18 @@ This roadmap reflects the current repository state and the design notes in `idea
 Implemented (Rust prototype):
 
 - Quasipseudometric trait (`Fn(&T,&T)->f64` supported) plus built-ins (`EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, `HammingQp`)
-- Borrowed-center `Ball` with explicit or induced radius
-- Nearest-neighbor search and radius induction (brute force, pluggable via `RadiusIndex`)
+- Borrowed-center `Ball` with explicit or induced radius and explicit `Direction`/`IntersectionRule` handling for asymmetric quasipseudometrics
+- Nearest-neighbor search and radius induction (brute force, pluggable via `RadiusIndex`, cached via `DistanceMatrix`)
 - Ball cover induction for datasets
 - Global and local candidate selection
 - Pluggable convex-combination weighting (`InverseDistanceWeighting` default)
 - Generic target mixing (`WeightedMix` for `f64`, `Vec<f64>`)
-- Labeled local/global prediction (`LabeledBallCover`)
-- Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`)
+- Labeled local/global prediction (`LabeledBallCover`), `BallCoverRegressor`, `BallCoverClassifier`, and `PredictionMode`
+- Deterministic synthetic datasets (`data`) and evaluation metrics (`eval`)
+- `from_parts` reconstruction for serialized cover/model state
+- Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`, `EvalError`)
 - Modular Rust source layout with flat root re-exports
-- Runnable examples with SVG plots
+- Runnable examples with SVG plots and dependency-free benchmarks
 - Rust tests, crate-level doctest, and CI
 
 Not implemented yet:
@@ -40,21 +42,21 @@ Not implemented yet:
 - [x] Improve error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`)
 - [x] Add CI (fmt, clippy, test, docs, examples)
 
-## Phase 1 — Core geometry and indexing (in progress)
+## Phase 1 — Core geometry and indexing (complete)
 
 - [x] Named built-in quasipseudometrics (L1/L2/Lp, discrete, string-oriented)
-- [ ] Efficient nearest-neighbor / radius induction (avoid unnecessary recomputation)
+- [x] Efficient nearest-neighbor / radius induction (cached `DistanceMatrix`, `BallCover::from_matrix`)
 - [x] Brute-force index API with trait abstraction (`RadiusIndex` / `BruteForceIndex`)
-- [ ] Explicit handling for asymmetric quasipseudometrics in neighbor/intersection queries
-- [ ] Benchmarks for induction and query cost
+- [x] Explicit handling for asymmetric quasipseudometrics (`Direction`, `IntersectionRule`, `nearest_neighbor_with`)
+- [x] Benchmarks for induction and query cost (`benches/induction.rs`, `cargo bench`)
 
-## Phase 2 — Usable prediction models
+## Phase 2 — Usable prediction models (complete)
 
-- [ ] `BallCoverRegressor`-style API (scalar/vector targets)
-- [ ] `BallCoverClassifier`-style API (class probabilities / labels)
-- [ ] Local and global prediction modes as first-class model options
-- [ ] Evaluation utilities and small synthetic datasets
-- [ ] Model serialization strategy
+- [x] `BallCoverRegressor`-style API (scalar/vector targets)
+- [x] `BallCoverClassifier`-style API (convex class probabilities / labels)
+- [x] Local and global prediction modes as first-class model options (`PredictionMode`)
+- [x] Evaluation utilities (`eval`) and small synthetic datasets (`data`)
+- [x] Model serialization strategy (`from_parts` reconstruction; see [API guide](api.md#serialization-strategy))
 
 ## Phase 3 — Robustness and richer data
 

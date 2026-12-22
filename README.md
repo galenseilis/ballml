@@ -5,10 +5,11 @@
 The current core provides:
 
 - a shared `Quasipseudometric<T>` abstraction (closures implement it automatically), plus built-ins (`EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, `HammingQp`)
-- borrowed-center `Ball`s with induced nearest-neighbor radii and a pluggable `RadiusIndex` strategy
+- borrowed-center `Ball`s with induced nearest-neighbor radii, explicit asymmetric `Direction`/`IntersectionRule` controls, and pluggable/cached radius induction (`RadiusIndex`, `DistanceMatrix`)
 - global/local candidate selection over induced ball covers
 - pluggable weighting (`Weighting<T>`) with an inverse-distance convex-combination strategy
-- generic target mixing (`WeightedMix`) and a labeled ball-cover predictor for local/global approximation
+- generic target mixing (`WeightedMix`), `BallCoverRegressor`, and `BallCoverClassifier` with `PredictionMode`
+- deterministic synthetic datasets (`data`), evaluation metrics (`eval`), and dependency-free benchmarks
 
 ## Status
 
@@ -27,6 +28,13 @@ Examples print diagnostics and write non-versioned SVG plots to `examples/output
 ```bash
 cargo run --example local_vs_global
 cargo run --example induced_balls_2d
+cargo run --example regression_and_classification
+```
+
+Run dependency-free microbenchmarks:
+
+```bash
+cargo bench
 ```
 
 ## Documentation

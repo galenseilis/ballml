@@ -108,6 +108,24 @@ assert!(left.intersects(&right, &abs_qp, Boundary::Include));
 assert!(!left.intersects(&right, &abs_qp, Boundary::Exclude));
 ```
 
+### Asymmetric direction rules
+
+For asymmetric quasipseudometrics, choose `Direction` for containment / nearest-neighbor search and `IntersectionRule` for intersection:
+
+```rust
+use ballml::{Ball, Boundary, Direction, IntersectionRule};
+
+let forward = |a: &i64, b: &i64| (*b - *a).max(0) as f64;
+let p0 = 0_i64;
+let p3 = 3_i64;
+let a = Ball::new(&p0, 1.0).unwrap();
+let b = Ball::new(&p3, 1.0).unwrap();
+
+assert!(!a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Forward));
+assert!(a.intersects_with(&b, &forward, Boundary::Include, IntersectionRule::Either));
+assert!(a.contains_with(&p3, &forward, Boundary::Include, Direction::Backward));
+```
+
 ## Induce a ball cover
 
 For a full dataset, induce one ball per point (excluding self by index):
@@ -125,6 +143,24 @@ assert_eq!(*b1.center(), 7.0);
 ```
 
 `induce_balls(points, &qp)` is also available when you only need borrowed ball views over an existing slice.
+
+### Cached pairwise values
+
+`DistanceMatrix::build` computes and caches all `n^2` ordered forward values once:
+
+```rust
+use ballml::{BallCover, DistanceMatrix, EuclideanQp};
+
+let points = vec![[0.0, 0.0], [1.0, 0.0], [4.0, 3.0]];
+let matrix = DistanceMatrix::build(points, &EuclideanQp);
+assert_eq!(matrix.value(0, 1), Some(1.0));
+assert_eq!(matrix.value(1, 0), Some(1.0));
+assert_eq!(matrix.nearest_neighbor(0).unwrap().quasipseudometric, 1.0);
+
+// Induce a cover from cached values (no further quasipseudometric calls).
+let cover = BallCover::from_matrix(matrix, &EuclideanQp).unwrap();
+assert_eq!(cover.radii(), &[1.0, 1.0, 4.0]);
+```
 
 ### Custom radius index
 
@@ -252,16 +288,95 @@ impl WeightedMix for Scalar {
 
 Built-ins: `f64` and `Vec<f64>`.
 
+## Regressors and classifiers
+
+`BallCoverRegressor<T, Y>` and `BallCoverClassifier<T, L>` combine a labeled
+cover, a `Box<dyn Weighting<T>>`, and a `PredictionMode`:
+
+```rust
+use ballml::{
+    BallCoverClassifier, BallCoverRegressor, Boundary, InverseDistanceWeighting, PredictionMode,
+};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let points = vec![0.0, 1.0, 10.0];
+let targets = vec![0.0, 1.0, 100.0];
+let regressor = BallCoverRegressor::new(
+    points.clone(),
+    targets,
+    &abs_qp,
+    InverseDistanceWeighting::default(),
+    PredictionMode::Local(Boundary::Exclude),
+).unwrap();
+assert_eq!(regressor.predict(&0.5, &abs_qp), Ok(Some(0.5)));
+
+let classifier = BallCoverClassifier::new(
+    points,
+    vec!["near", "near", "far"],
+    &abs_qp,
+    InverseDistanceWeighting::default(),
+    PredictionMode::Global,
+).unwrap();
+let pred = classifier.predict(&0.5, &abs_qp).unwrap().unwrap();
+assert_eq!(pred.label, "near");
+assert!((pred.probabilities.iter().map(|(_, p)| *p).sum::<f64>() - 1.0).abs() < 1e-12);
+```
+
+## Synthetic data and evaluation
+
+The `data` module provides deterministic generators (`linspace`,
+`noisy_linear_1d`, `two_cluster_2d`). The `eval` module computes
+`regression_metrics` (MSE, MAE, RMSE) and `classification_accuracy`:
+
+```rust
+use ballml::{classification_accuracy, data::noisy_linear_1d, regression_metrics};
+
+let (_, targets) = noisy_linear_1d(5, 2.0, 1.0, 0.0, 42);
+let truth: Vec<f64> = (0..5).map(|i| 1.0 + 0.5 * i as f64).collect();
+let metrics = regression_metrics(&targets, &truth).unwrap();
+assert!(metrics.rmse >= 0.0);
+assert_eq!(classification_accuracy(&["a", "b"], &["a", "a"]), Ok(0.5));
+```
+
+## Serialization strategy
+
+A fitted model consists of data we can serialize (`points`, induced `radii`,
+`targets`/`labels`, `PredictionMode`, and the weighting configuration) plus the
+shared quasipseudometric, which is a function supplied at inference time. To
+persist a model without adding a serialization dependency, store those fields
+and reconstruct via the `from_parts` constructors:
+
+```rust
+use ballml::{BallCover, BallCoverRegressor, InverseDistanceWeighting, PredictionMode};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let cover = BallCover::from_parts(vec![0.0_f64, 10.0], vec![10.0, 10.0]).unwrap();
+let model = BallCoverRegressor::from_parts(
+    cover,
+    vec![0.0_f64, 10.0],
+    InverseDistanceWeighting::default(),
+    PredictionMode::Global,
+).unwrap();
+assert_eq!(model.predict(&2.0, &abs_qp), Ok(Some(2.0)));
+```
+
+`BallCoverClassifier::from_parts` and `LabeledBallCover::from_parts` work the
+same way. Full `serde` integration can be added behind a feature flag once the
+public API stabilizes.
+
 ## Error types
 
 Errors are separated by concern:
 
 | Type | Raised by |
 |---|---|
-| `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `RadiusIndex::induced_radii` |
-| `LabeledCoverError` | `LabeledBallCover::induce` (wraps `BallError` via `Induction`) |
+| `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `RadiusIndex::induced_radii`, `BallCover::from_parts` |
+| `LabeledCoverError` | `LabeledBallCover::induce` / `from_parts`, model constructors (wraps `BallError` via `Induction`) |
 | `ParameterError` | `LpQp::new` |
-| `WeightingError` | `weight_candidates`, `predict_global`, `predict_local` |
+| `WeightingError` | `weight_candidates`, `predict_global`, `predict_local`, model `predict` |
+| `EvalError` | `regression_metrics`, `classification_accuracy` |
 
 ```rust
 use ballml::{Ball, BallError, LabeledBallCover, LabeledCoverError};

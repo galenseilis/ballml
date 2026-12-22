@@ -124,3 +124,44 @@ assert!(local < global);
 - `Ok(Some(y))` — prediction produced.
 - `Ok(None)` — no candidates selected, or the `WeightedMix` impl could not mix.
 - `Err(WeightingError)` — weighting strategy returned invalid/non-convex weights.
+
+## High-level models and prediction modes
+
+`BallCoverRegressor` and `BallCoverClassifier` bundle a labeled cover, a
+`Weighting<T>` strategy, and a `PredictionMode`:
+
+- `PredictionMode::Global` — use all points.
+- `PredictionMode::Local(Boundary)` — use points whose induced balls contain the query.
+
+Regressors mix scalar or vector targets via `WeightedMix`. Classifiers sum
+candidate weights by class; because the weights form a convex combination, the
+resulting class probabilities already sum to 1 (no post-normalization) and ties
+are broken deterministically by first candidate appearance.
+
+```rust
+use ballml::{
+    BallCoverClassifier, Boundary, InverseDistanceWeighting, PredictionMode,
+};
+
+let points = vec![0.0_f64, 1.0, 10.0];
+let labels = vec!["near", "near", "far"];
+let model = BallCoverClassifier::new(
+    points,
+    labels,
+    &|a: &f64, b: &f64| (a - b).abs(),
+    InverseDistanceWeighting::default(),
+    PredictionMode::Local(Boundary::Exclude),
+).unwrap();
+
+let pred = model.predict(&0.5, &|a: &f64, b: &f64| (a - b).abs()).unwrap().unwrap();
+assert_eq!(pred.label, "near");
+assert_eq!(pred.probabilities, vec![("near", 1.0)]);
+```
+
+## Caching pairwise evaluations
+
+`DistanceMatrix::build` evaluates the forward quasipseudometric for every
+ordered pair once and stores the values. Pass it to `BallCover::from_matrix` to
+induce radii with zero additional quasipseudometric calls, or call
+`matrix.nearest_neighbor(i)` / `matrix.value(i, j)` directly. This is useful
+when the same dataset is reused across multiple radius policies or experiments.
