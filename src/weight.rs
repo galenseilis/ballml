@@ -136,8 +136,8 @@ where
 
 /// Assigns weights to candidates using `weighting` and validates convexity.
 ///
-/// Returns an error if weights are missing, invalid, or do not sum to 1.0.
-/// No post-normalization is applied.
+/// Returns an error if weights are missing, have the wrong length, are invalid,
+/// or do not sum to `1.0` (tolerance `1e-12`). No post-normalization is applied.
 pub fn weight_candidates<'a, T, W>(
     query: &T,
     candidates: Vec<Candidate<'a, T>>,
@@ -151,7 +151,10 @@ where
     }
     let weights = weighting.weights(query, &candidates);
     if weights.len() != candidates.len() {
-        return Err(WeightingError::NotNormalized { sum: f64::NAN });
+        return Err(WeightingError::LengthMismatch {
+            candidates: candidates.len(),
+            weights: weights.len(),
+        });
     }
     let mut sum = 0.0_f64;
     for (index, weight) in weights.iter().copied().enumerate() {
@@ -204,6 +207,19 @@ mod tests {
     }
 
     #[test]
+    fn inverse_distance_splits_exact_matches() {
+        let points = [0_i64, 2_i64, 2_i64, 4_i64];
+        let query = 2_i64;
+        let candidates = global_candidates(&query, &points, &abs_qp);
+        let weighted =
+            weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
+        assert_eq!(weighted[1].weight, 0.5);
+        assert_eq!(weighted[2].weight, 0.5);
+        assert_eq!(weighted[0].weight, 0.0);
+        assert_eq!(weighted[3].weight, 0.0);
+    }
+
+    #[test]
     fn weighting_rejects_unnormalized_weights() {
         struct Bad;
         impl Weighting<i64> for Bad {
@@ -216,6 +232,39 @@ mod tests {
         let candidates = global_candidates(&query, &points, &abs_qp);
         let err = weight_candidates(&query, candidates, &Bad).unwrap_err();
         assert_eq!(err, WeightingError::NotNormalized { sum: 2.0 });
+    }
+
+    #[test]
+    fn weighting_rejects_invalid_and_wrong_length_weights() {
+        struct Negative;
+        impl Weighting<i64> for Negative {
+            fn weights(&self, _query: &i64, _candidates: &[Candidate<'_, i64>]) -> Vec<f64> {
+                vec![1.5, -0.5]
+            }
+        }
+        struct Short;
+        impl Weighting<i64> for Short {
+            fn weights(&self, _query: &i64, _candidates: &[Candidate<'_, i64>]) -> Vec<f64> {
+                vec![1.0]
+            }
+        }
+        let points = [0_i64, 2_i64];
+        let query = 1_i64;
+        let candidates = global_candidates(&query, &points, &abs_qp);
+        assert_eq!(
+            weight_candidates(&query, candidates.clone(), &Negative).unwrap_err(),
+            WeightingError::InvalidWeight {
+                index: 1,
+                weight: -0.5
+            }
+        );
+        assert_eq!(
+            weight_candidates(&query, candidates, &Short).unwrap_err(),
+            WeightingError::LengthMismatch {
+                candidates: 2,
+                weights: 1
+            }
+        );
     }
 
     #[test]

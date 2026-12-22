@@ -1,7 +1,8 @@
 //! Dataset-level ball covers.
 
-use crate::ball::{induced_radii, Ball, Boundary};
+use crate::ball::{Ball, Boundary};
 use crate::error::BallError;
+use crate::index::{BruteForceIndex, RadiusIndex};
 use crate::quasipseudometric::Quasipseudometric;
 use crate::weight::Candidate;
 
@@ -16,7 +17,7 @@ pub struct BallCover<T> {
 }
 
 impl<T> BallCover<T> {
-    /// Builds a ball cover by inducing a radius for every point.
+    /// Builds a ball cover by inducing a radius for every point using brute force.
     ///
     /// Returns [`BallError::NoNeighbors`] when fewer than two points are
     /// provided.
@@ -24,7 +25,23 @@ impl<T> BallCover<T> {
     where
         Q: Quasipseudometric<T> + ?Sized,
     {
-        let radii = induced_radii(&points, quasipseudometric)?;
+        Self::induce_with(points, &BruteForceIndex, quasipseudometric)
+    }
+
+    /// Builds a ball cover using a custom [`RadiusIndex`] strategy.
+    ///
+    /// Returns whatever error the index reports (for example
+    /// [`BallError::NoNeighbors`] when fewer than two points are provided).
+    pub fn induce_with<Q, I>(
+        points: Vec<T>,
+        index: &I,
+        quasipseudometric: &Q,
+    ) -> Result<Self, BallError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+        I: RadiusIndex<T> + ?Sized,
+    {
+        let radii = index.induced_radii(&points, quasipseudometric)?;
         Ok(Self { points, radii })
     }
 

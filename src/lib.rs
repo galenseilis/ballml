@@ -19,18 +19,20 @@
 //! # Main pieces
 //!
 //! - [`Quasipseudometric`]: shared forward quasipseudometric (`value(a, b)`).
-//!   Closures `Fn(&T, &T) -> f64` implement it automatically.
+//!   Closures `Fn(&T, &T) -> f64` implement it automatically. Built-in
+//!   implementations include [`EuclideanQp`], [`ManhattanQp`], [`LpQp`],
+//!   [`DiscreteQp`], and [`HammingQp`].
 //! - [`Ball`]: borrowed center + radius; can test containment/intersection and
 //!   report raw quasipseudometric values.
 //! - [`nearest_neighbor`] / [`induce_balls`] / [`BallCover`]: induce
-//!   nearest-neighbor radii over a dataset.
+//!   nearest-neighbor radii over a dataset, optionally via a [`RadiusIndex`].
 //! - [`Candidate`] / [`Weighting`] / [`InverseDistanceWeighting`]: select
 //!   global or local candidates and assign convex-combination weights.
 //! - [`WeightedMix`] / [`LabeledBallCover`]: mix target/"random variable" values
 //!   for global or local approximation.
-//! - Errors: [`BallError`], [`LabeledCoverError`], and [`WeightingError`]
-//!   separate construction/induction, labeled-cover construction, and weighting
-//!   concerns.
+//! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`], and
+//!   [`ParameterError`] separate construction, induction, weighting, and
+//!   parameter concerns.
 //!
 //! # Quick example
 //!
@@ -87,15 +89,19 @@
 pub mod ball;
 pub mod cover;
 pub mod error;
+pub mod index;
 pub mod predict;
 pub mod quasipseudometric;
 pub mod weight;
 
 pub use ball::{induce_balls, induced_radii, nearest_neighbor, Ball, Boundary, NearestNeighbor};
 pub use cover::BallCover;
-pub use error::{BallError, LabeledCoverError, WeightingError};
+pub use error::{BallError, LabeledCoverError, ParameterError, WeightingError};
+pub use index::{BruteForceIndex, RadiusIndex};
 pub use predict::{LabeledBallCover, WeightedMix};
-pub use quasipseudometric::Quasipseudometric;
+pub use quasipseudometric::{
+    DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric,
+};
 pub use weight::{
     global_candidates, local_candidates, weight_candidates, Candidate, InverseDistanceWeighting,
     WeightedCandidate, Weighting,

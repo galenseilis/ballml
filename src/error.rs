@@ -62,11 +62,32 @@ impl From<BallError> for LabeledCoverError {
     }
 }
 
+/// Errors returned when a quasipseudometric parameter is invalid.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ParameterError {
+    /// The exponent of an `L^p` quasipseudometric must be finite and positive.
+    InvalidPower { power: f64 },
+}
+
+impl fmt::Display for ParameterError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ParameterError::InvalidPower { power } => {
+                write!(f, "power must be finite and positive, got {power}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ParameterError {}
+
 /// Errors returned when candidate weights are invalid.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WeightingError {
     /// No candidates were provided.
     NoCandidates,
+    /// The weighting returned a different number of weights than candidates.
+    LengthMismatch { candidates: usize, weights: usize },
     /// A weight was not finite or was negative.
     InvalidWeight { index: usize, weight: f64 },
     /// Weights did not form a convex combination (sum was not 1).
@@ -77,6 +98,13 @@ impl fmt::Display for WeightingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             WeightingError::NoCandidates => write!(f, "no candidates to weight"),
+            WeightingError::LengthMismatch {
+                candidates,
+                weights,
+            } => write!(
+                f,
+                "weighting returned {weights} weights for {candidates} candidates"
+            ),
             WeightingError::InvalidWeight { index, weight } => {
                 write!(f, "invalid weight at index {index}: {weight}")
             }
