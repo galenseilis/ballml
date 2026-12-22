@@ -34,6 +34,8 @@
 //!   for global or local approximation.
 //! - [`BallCoverRegressor`] / [`BallCoverClassifier`] / [`PredictionMode`]:
 //!   high-level prediction APIs with local or global modes.
+//! - [`qp_diagnostics`] / [`cover_diagnostics`]: empirical checks of
+//!   quasipseudometric properties, neighbor graphs, and ball overlap.
 //! - [`data`] / [`eval`]: deterministic synthetic datasets and evaluation
 //!   metrics.
 //! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`],
@@ -96,6 +98,7 @@
 pub mod ball;
 pub mod cover;
 pub mod data;
+pub mod diagnostics;
 pub mod direction;
 pub mod error;
 pub mod eval;
@@ -110,6 +113,7 @@ pub use ball::{
     NearestNeighbor,
 };
 pub use cover::BallCover;
+pub use diagnostics::{cover_diagnostics, qp_diagnostics, CoverDiagnostics, QpDiagnostics};
 pub use direction::{Direction, IntersectionRule};
 pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, WeightingError};
 pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
