@@ -59,6 +59,19 @@ It may be the case that we don't really know what quasi-b-pseudometric to use. I
 - Perhaps with erroneous values we can conceive of a stochastic process that starts with the true value and ends in the erroneous value.
   - Could consider consider paths that include observed values as well as paths that include unobserved values.
 
+# Persistent Homology
+
+- Generalize persistent homology which uses the notion of a proper metric into the context of quasi-b-pseudometrics.
+- https://arxiv.org/html/2505.06583v1
+- https://arxiv.org/pdf/1608.05432
+- https://research.math.osu.edu/networks/pubs/pph-arxiv.pdf
+
+# Proximity Hierarchy
+
+- Use the quasipseudometric to create a partial order of distances from each point, then create an optimally-combined partial order using Kendall Tau Distance.
+  - Also implement a weighted version of this where the weights are derived from the quasipseudometric values.
+- https://en.wikipedia.org/wiki/Kendall_tau_distance 
+
 # Implementation
 
 - Underlying implementation should be in Rust.
@@ -71,3 +84,5 @@ It may be the case that we don't really know what quasi-b-pseudometric to use. I
 # References
 
 https://arxiv.org/pdf/1903.06582
+
+
