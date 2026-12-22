@@ -6,16 +6,18 @@ This roadmap reflects the current repository state and the design notes in `idea
 
 Implemented (Rust prototype):
 
-- Quasipseudometric trait (`Fn(&T,&T)->f64` supported)
+- Quasipseudometric trait (`Fn(&T,&T)->f64` supported) plus built-ins (`EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, `HammingQp`)
 - Borrowed-center `Ball` with explicit or induced radius
-- Nearest-neighbor search (brute force)
+- Nearest-neighbor search and radius induction (brute force, pluggable via `RadiusIndex`)
 - Ball cover induction for datasets
 - Global and local candidate selection
 - Pluggable convex-combination weighting (`InverseDistanceWeighting` default)
 - Generic target mixing (`WeightedMix` for `f64`, `Vec<f64>`)
 - Labeled local/global prediction (`LabeledBallCover`)
+- Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`)
+- Modular Rust source layout with flat root re-exports
 - Runnable examples with SVG plots
-- Rust tests and crate-level doctest
+- Rust tests, crate-level doctest, and CI
 
 Not implemented yet:
 
@@ -26,7 +28,7 @@ Not implemented yet:
 - parallelism, GPU, out-of-core
 - stable public API / packaging
 
-## Phase 0 — Foundation (in progress)
+## Phase 0 — Foundation (complete)
 
 - [x] Rust-first crate scaffold
 - [x] Core ball/quasipseudometric primitives
@@ -34,15 +36,15 @@ Not implemented yet:
 - [x] Convex-combination weighting validation
 - [x] Basic labeled prediction
 - [x] Runnable examples and docs
-- [ ] Split `src/lib.rs` into modules (`ball`, `quasipseudometric`, `cover`, `weight`, `predict`)
-- [ ] Improve error types (separate construction/induction/weighting/prediction concerns)
-- [ ] Add CI (fmt, clippy, test, docs)
+- [x] Split `src/lib.rs` into modules (`ball`, `quasipseudometric`, `cover`, `weight`, `predict`, `index`, `error`)
+- [x] Improve error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`)
+- [x] Add CI (fmt, clippy, test, docs, examples)
 
-## Phase 1 — Core geometry and indexing
+## Phase 1 — Core geometry and indexing (in progress)
 
-- [ ] Named built-in quasipseudometrics (L1/L2/Lp, discrete, string-oriented)
+- [x] Named built-in quasipseudometrics (L1/L2/Lp, discrete, string-oriented)
 - [ ] Efficient nearest-neighbor / radius induction (avoid unnecessary recomputation)
-- [ ] Brute-force index API with trait abstraction
+- [x] Brute-force index API with trait abstraction (`RadiusIndex` / `BruteForceIndex`)
 - [ ] Explicit handling for asymmetric quasipseudometrics in neighbor/intersection queries
 - [ ] Benchmarks for induction and query cost
 

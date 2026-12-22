@@ -30,6 +30,34 @@ fn abs_qp(a: &f64, b: &f64) -> f64 {
 }
 ```
 
+### Built-in quasipseudometrics
+
+The crate provides named implementations for common domains:
+
+| Type | Domain | Definition |
+|---|---|---|
+| `EuclideanQp` | `T: AsRef<[f64]>` | `sqrt(sum (a_i - b_i)^2)` |
+| `ManhattanQp` | `T: AsRef<[f64]>` | `sum |a_i - b_i|` |
+| `LpQp { power }` | `T: AsRef<[f64]>` | `(sum |a_i - b_i|^p)^(1/p)`, `p > 0` |
+| `DiscreteQp` | `T: PartialEq` | `0` if equal, `1` otherwise |
+| `HammingQp` | `T: AsRef<str>` | number of differing character positions |
+
+The numeric sequence quasipseudometrics zero-pad shorter sequences, so values are well-defined even for unequal lengths. `LpQp::new(power)` returns `ParameterError::InvalidPower` for non-finite or non-positive `power`.
+
+```rust
+use ballml::{DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric};
+
+let a = vec![0.0, 0.0];
+let b = vec![3.0, 4.0];
+assert_eq!(EuclideanQp.value(&a, &b), 5.0);
+assert_eq!(ManhattanQp.value(&a, &b), 7.0);
+assert_eq!(LpQp::new(3.0).unwrap().value(&a, &b), 91.0_f64.powf(1.0 / 3.0));
+assert_eq!(DiscreteQp.value(&"cat", &"dog"), 1.0);
+assert_eq!(HammingQp.value(&"cat", &"car"), 1.0);
+```
+
+Custom quasipseudometrics can be closures or structs implementing `Quasipseudometric<T>`.
+
 ### Asymmetry is preserved
 
 The library uses the **forward** value `d(center, point)`. For asymmetric quasipseudometrics this means a ball is a forward ball, and intersection checks are directional (they use `self`'s quasipseudometric value toward the other center).

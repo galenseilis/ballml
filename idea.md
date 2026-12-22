@@ -50,7 +50,7 @@ It may be the case that we don't really know what quasi-b-pseudometric to use. I
 - I need some ideas on how to deal with missing data.
 - One approach is to assume "missing" symbol that is part of the domain and then estimate appropriate distances.
   - "Appropriate is still undefined here and needs definition.
-  - Then with the distances from the missing value token we can induce a probability distribution as a normalized proximity.
+  - Then with the distances from the missing value token we can induce convex-combination weights satisfying `w_i >= 0` and `sum_i w_i = 1`.
 
 # Erroneous Data
 

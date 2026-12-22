@@ -19,6 +19,23 @@ assert_eq!(cover.radii(), &[7.0, 3.0, 3.0]);
 
 Each ball borrows its center from the cover, so the dataset remains owned by `BallCover` while balls are lightweight views.
 
+### Radius induction strategies
+
+`BallCover::induce` uses `BruteForceIndex` by default (`O(n^2)` quasipseudometric evaluations for arbitrary forward quasipseudometrics). To supply a specialized strategy, implement `RadiusIndex<T>` and pass it to `BallCover::induce_with`:
+
+```rust
+use ballml::{BallCover, BruteForceIndex};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let cover = BallCover::induce_with(
+    vec![0.0, 7.0, 10.0],
+    &BruteForceIndex,
+    &abs_qp,
+).unwrap();
+assert_eq!(cover.radii(), &[7.0, 3.0, 3.0]);
+```
+
 ## Candidates
 
 A `Candidate` is a point selected for prediction:

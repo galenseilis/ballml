@@ -59,10 +59,18 @@ The generated site is written to `site/` (configured in `zensical.toml`).
 .
 ├── Cargo.toml
 ├── src/
-│   └── lib.rs          # Rust core (current prototype)
+│   ├── lib.rs          # crate docs and flat public re-exports
+│   ├── ball.rs         # Ball, Boundary, nearest neighbor, radius induction
+│   ├── cover.rs        # BallCover
+│   ├── error.rs        # BallError, LabeledCoverError, ParameterError, WeightingError
+│   ├── index.rs        # RadiusIndex and BruteForceIndex
+│   ├── predict.rs      # WeightedMix and LabeledBallCover
+│   ├── quasipseudometric.rs  # Quasipseudometric trait and built-in implementations
+│   └── weight.rs       # candidates, Weighting, InverseDistanceWeighting
 ├── examples/           # runnable examples (plots go to examples/output/)
 ├── docs/               # Zensical documentation
 ├── zensical.toml       # docs site configuration
+├── .github/workflows/  # Rust CI and GitHub Pages docs deployment
 ├── idea.md             # design notes / working ideas
 └── notes.txt           # reference links
 ```

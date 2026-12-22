@@ -4,8 +4,8 @@
 
 The current core provides:
 
-- a shared `Quasipseudometric<T>` abstraction (closures implement it automatically)
-- borrowed-center `Ball`s with induced nearest-neighbor radii
+- a shared `Quasipseudometric<T>` abstraction (closures implement it automatically), plus built-ins (`EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, `HammingQp`)
+- borrowed-center `Ball`s with induced nearest-neighbor radii and a pluggable `RadiusIndex` strategy
 - global/local candidate selection over induced ball covers
 - pluggable weighting (`Weighting<T>`) with an inverse-distance convex-combination strategy
 - generic target mixing (`WeightedMix`) and a labeled ball-cover predictor for local/global approximation

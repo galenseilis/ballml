@@ -26,6 +26,20 @@ Closures work the same way:
 let abs_qp = |a: &f64, b: &f64| (a - b).abs();
 ```
 
+For common cases, use a built-in quasipseudometric instead of writing a closure:
+
+```rust
+use ballml::{EuclideanQp, LpQp, ManhattanQp, Quasipseudometric};
+
+let a = vec![0.0, 0.0];
+let b = vec![3.0, 4.0];
+assert_eq!(EuclideanQp.value(&a, &b), 5.0);
+assert_eq!(ManhattanQp.value(&a, &b), 7.0);
+assert_eq!(LpQp::new(3.0).unwrap().value(&a, &b), 91.0_f64.powf(1.0 / 3.0));
+```
+
+See [Quasipseudometrics and balls](concepts/quasipseudometrics-and-balls.md) for the full list (`DiscreteQp`, `HammingQp`, zero-padding semantics, and invalid-power errors).
+
 ## Find a nearest neighbor
 
 `nearest_neighbor` returns the index, borrowed point, and forward quasipseudometric value for the nearest candidate.
@@ -111,6 +125,32 @@ assert_eq!(*b1.center(), 7.0);
 ```
 
 `induce_balls(points, &qp)` is also available when you only need borrowed ball views over an existing slice.
+
+### Custom radius index
+
+`BallCover::induce` uses `BruteForceIndex`. Implement `RadiusIndex<T>` and call `BallCover::induce_with` to plug in a specialized induction strategy:
+
+```rust
+use ballml::{BallCover, BallError, Quasipseudometric, RadiusIndex};
+
+struct ConstantRadius(f64);
+
+impl<T> RadiusIndex<T> for ConstantRadius {
+    fn induced_radii<Q>(
+        &self,
+        points: &[T],
+        _quasipseudometric: &Q,
+    ) -> Result<Vec<f64>, BallError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        Ok(vec![self.0; points.len()])
+    }
+}
+
+let cover = BallCover::induce_with(vec![0.0, 10.0], &ConstantRadius(2.0), &|a: &f64, b: &f64| (a - b).abs()).unwrap();
+assert_eq!(cover.radii(), &[2.0, 2.0]);
+```
 
 ## Select candidates
 
@@ -211,3 +251,26 @@ impl WeightedMix for Scalar {
 ```
 
 Built-ins: `f64` and `Vec<f64>`.
+
+## Error types
+
+Errors are separated by concern:
+
+| Type | Raised by |
+|---|---|
+| `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `RadiusIndex::induced_radii` |
+| `LabeledCoverError` | `LabeledBallCover::induce` (wraps `BallError` via `Induction`) |
+| `ParameterError` | `LpQp::new` |
+| `WeightingError` | `weight_candidates`, `predict_global`, `predict_local` |
+
+```rust
+use ballml::{Ball, BallError, LabeledBallCover, LabeledCoverError};
+
+fn abs_qp(a: &i64, b: &i64) -> f64 { (*a - *b).abs() as f64 }
+
+let center = 0_i64;
+assert_eq!(Ball::new(&center, -1.0), Err(BallError::NegativeRadius { radius: -1.0 }));
+
+let err = LabeledBallCover::induce(vec![0_i64, 1_i64], vec![0.0], &abs_qp).unwrap_err();
+assert_eq!(err, LabeledCoverError::LengthMismatch { points: 2, targets: 1 });
+```

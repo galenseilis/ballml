@@ -8,11 +8,11 @@ It explores a simple geometric idea: use a shared quasipseudometric to induce a 
 
 ## What is implemented
 
-The current Rust core (`src/lib.rs`) provides:
+The current Rust core (`src/`) provides:
 
-- **`Quasipseudometric<T>`** — a trait for forward values `d(a, b) -> f64` (blanket-implemented for `Fn(&T, &T) -> f64` closures).
+- **`Quasipseudometric<T>`** — a trait for forward values `d(a, b) -> f64` (blanket-implemented for `Fn(&T, &T) -> f64` closures), with built-ins `EuclideanQp`, `ManhattanQp`, `LpQp`, `DiscreteQp`, and `HammingQp`.
 - **`Ball<'a, T>`** — a borrowed center with an induced (or explicit) radius.
-- **`nearest_neighbor` / `induce_balls` / `BallCover`** — nearest-neighbor radius induction over a dataset.
+- **`nearest_neighbor` / `induce_balls` / `BallCover` / `RadiusIndex`** — nearest-neighbor radius induction over a dataset, with a pluggable index strategy (`BruteForceIndex` by default).
 - **`Boundary`** — explicit open/closed boundary policy (`Exclude` / `Include`).
 - **`Candidate` / `Weighting` / `InverseDistanceWeighting`** — candidate selection and convex-combination weighting.
 - **`WeightedMix` / `LabeledBallCover`** — generic target mixing for local/global approximation.
