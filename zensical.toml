@@ -2,6 +2,7 @@
 site_name = "ballml"
 site_description = "Rust-first library for ball-induced regions and quasipseudometric instance-based learning."
 site_author = "Galen Seilis"
+site_url = "https://galenseilis.github.io/ballml/"
 repo_url = "https://github.com/galenseilis/ballml"
 repo_name = "galenseilis/ballml"
 docs_dir = "docs"
