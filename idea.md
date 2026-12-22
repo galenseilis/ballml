@@ -41,6 +41,20 @@ It may be the case that we don't really know what quasi-b-pseudometric to use. I
 - Constraints on the topological space.
 - Constraints on the random variables.
 
+# Missing Data
+
+- I need some ideas on how to deal with missing data.
+- One approach is to assume "missing" symbol that is part of the domain and then estimate appropriate distances.
+  - "Appropriate is still undefined here and needs definition.
+  - Then with the distances from the missing value token we can induce a probability distribution as a normalized proximity.
+
+# Erroneous Data
+
+- I.e. observational error.
+- I need some ideas on how to deal with erroneous data.
+- Perhaps with erroneous values we can conceive of a stochastic process that starts with the true value and ends in the erroneous value.
+  - Could consider consider paths that include observed values as well as paths that include unobserved values.
+
 # Implementation
 
 - Underlying implementation should be in Rust.

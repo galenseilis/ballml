@@ -1,2 +1,5 @@
 # ballml
-A machine learning package with some ballsy models.
+
+A Rust library for machine learning over ball-induced regions and quasipseudometrics.
+
+Status: early Rust-first prototype (API will change).

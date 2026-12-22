@@ -1,0 +1,12 @@
+[package]
+name = "ballml"
+version = "0.0.2"
+edition = "2021"
+license = "MIT"
+description = "A machine learning library based on ball-induced regions and quasi-b-pseudometrics."
+
+[lib]
+name = "ballml"
+path = "src/lib.rs"
+
+[dependencies]
