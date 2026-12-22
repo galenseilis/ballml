@@ -9,6 +9,10 @@ description = "A machine learning library based on ball-induced regions and quas
 name = "ballml"
 path = "src/lib.rs"
 
+[features]
+default = []
+parallel = []
+
 [dependencies]
 
 [[bench]]

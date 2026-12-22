@@ -65,6 +65,33 @@ where
         .min_by(|a, b| a.quasipseudometric.total_cmp(&b.quasipseudometric))
 }
 
+/// Computes the nearest-neighbor induced radius for `points[index]`.
+///
+/// The radius is `min_{j != index} d(points[index], points[j])`. Indices `j`
+/// are scanned in order, so ties keep the first minimum. Returns
+/// [`BallError::NoNeighbors`] if `index` is out of range or fewer than two
+/// points are provided.
+pub fn induced_radius_at<T, Q>(
+    points: &[T],
+    index: usize,
+    quasipseudometric: &Q,
+) -> Result<f64, BallError>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
+    if points.len() < 2 || index >= points.len() {
+        return Err(BallError::NoNeighbors);
+    }
+    let center = &points[index];
+    points
+        .iter()
+        .enumerate()
+        .filter(|(j, _)| *j != index)
+        .map(|(_, other)| quasipseudometric.value(center, other))
+        .min_by(f64::total_cmp)
+        .ok_or(BallError::NoNeighbors)
+}
+
 /// Computes nearest-neighbor radius for each point in `points`.
 ///
 /// For each index `i`, the radius is `min_{j != i} d(points[i], points[j])`.
@@ -76,18 +103,8 @@ where
     if points.len() < 2 {
         return Err(BallError::NoNeighbors);
     }
-    points
-        .iter()
-        .enumerate()
-        .map(|(i, center)| {
-            points
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| *j != i)
-                .map(|(_, other)| quasipseudometric.value(center, other))
-                .min_by(f64::total_cmp)
-                .ok_or(BallError::NoNeighbors)
-        })
+    (0..points.len())
+        .map(|i| induced_radius_at(points, i, quasipseudometric))
         .collect()
 }
 

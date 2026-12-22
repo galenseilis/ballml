@@ -6,6 +6,8 @@
 //! to [`BallCover::induce_with`](crate::BallCover::induce_with) without
 //! changing the rest of the model.
 
+#[cfg(feature = "parallel")]
+use crate::ball::induced_radius_at;
 use crate::ball::{induced_radii, NearestNeighbor};
 use crate::error::BallError;
 use crate::quasipseudometric::Quasipseudometric;
@@ -37,6 +39,59 @@ impl<T> RadiusIndex<T> for BruteForceIndex {
     {
         induced_radii(points, quasipseudometric)
     }
+}
+
+/// Number of worker threads to use for parallel work, capped by `work_items`.
+#[cfg(feature = "parallel")]
+fn worker_count(work_items: usize) -> usize {
+    std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(work_items)
+        .max(1)
+}
+
+/// Computes induced radii in parallel over disjoint chunks of `points`
+/// (available with the `parallel` feature).
+///
+/// Produces the same radii and tie-breaking as [`induced_radii`]. Requires
+/// `T: Sync` and `Q: Sync`, and falls back to sequential evaluation when only
+/// one thread is available.
+#[cfg(feature = "parallel")]
+pub fn parallel_induced_radii<T, Q>(
+    points: &[T],
+    quasipseudometric: &Q,
+) -> Result<Vec<f64>, BallError>
+where
+    T: Sync,
+    Q: Quasipseudometric<T> + Sync + ?Sized,
+{
+    if points.len() < 2 {
+        return Err(BallError::NoNeighbors);
+    }
+    let threads = worker_count(points.len());
+    if threads <= 1 {
+        return induced_radii(points, quasipseudometric);
+    }
+    let chunk = points.len().div_ceil(threads);
+    let mut radii = vec![0.0; points.len()];
+    std::thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for (chunk_index, output) in radii.chunks_mut(chunk).enumerate() {
+            let start = chunk_index * chunk;
+            handles.push(scope.spawn(move || {
+                for (local_index, slot) in output.iter_mut().enumerate() {
+                    *slot = induced_radius_at(points, start + local_index, quasipseudometric)?;
+                }
+                Ok::<(), BallError>(())
+            }));
+        }
+        for handle in handles {
+            handle.join().expect("radius worker panicked")?;
+        }
+        Ok(())
+    })?;
+    Ok(radii)
 }
 
 /// Cached pairwise forward quasipseudometric values for a dataset.
@@ -116,6 +171,48 @@ impl<T> DistanceMatrix<T> {
             point: &self.points[best.0],
             quasipseudometric: *best.1,
         })
+    }
+}
+
+#[cfg(feature = "parallel")]
+impl<T: Send + Sync> DistanceMatrix<T> {
+    /// Evaluates and caches all ordered pairwise forward values in parallel
+    /// over disjoint rows (available with the `parallel` feature).
+    pub fn build_parallel<Q>(points: Vec<T>, quasipseudometric: &Q) -> Self
+    where
+        Q: Quasipseudometric<T> + Sync + ?Sized,
+    {
+        let n = points.len();
+        let mut values = vec![0.0; n * n];
+        let threads = worker_count(n);
+        if threads <= 1 {
+            for (i, a) in points.iter().enumerate() {
+                for (j, b) in points.iter().enumerate() {
+                    values[i * n + j] = quasipseudometric.value(a, b);
+                }
+            }
+            return Self { points, values };
+        }
+        let chunk = n.div_ceil(threads);
+        let shared_points: &[T] = &points;
+        std::thread::scope(|scope| {
+            let mut handles = Vec::new();
+            for (chunk_index, rows) in values.chunks_mut(chunk * n).enumerate() {
+                let start = chunk_index * chunk;
+                handles.push(scope.spawn(move || {
+                    for (local_i, row) in rows.chunks_mut(n).enumerate() {
+                        let a = &shared_points[start + local_i];
+                        for (j, b) in shared_points.iter().enumerate() {
+                            row[j] = quasipseudometric.value(a, b);
+                        }
+                    }
+                }));
+            }
+            for handle in handles {
+                handle.join().expect("matrix worker panicked");
+            }
+        });
+        Self { points, values }
     }
 }
 
@@ -228,6 +325,23 @@ mod tests {
                 points: 3,
                 radii: 2
             }
+        );
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn parallel_induced_radii_match_sequential() {
+        let points: Vec<i64> = (0..40).map(|i| i * 3 - 50).collect();
+        assert_eq!(
+            parallel_induced_radii(&points, &abs_qp).unwrap(),
+            induced_radii(&points, &abs_qp).unwrap()
+        );
+        let sequential = BallCover::induce(points.clone(), &abs_qp).unwrap();
+        let parallel = BallCover::induce_parallel(points.clone(), &abs_qp).unwrap();
+        assert_eq!(sequential, parallel);
+        assert_eq!(
+            DistanceMatrix::build_parallel(points.clone(), &abs_qp),
+            DistanceMatrix::build(points, &abs_qp)
         );
     }
 }

@@ -45,6 +45,21 @@ impl<T> BallCover<T> {
         Ok(Self { points, radii })
     }
 
+    /// Builds a ball cover with parallel brute-force radius induction (available
+    /// with the `parallel` feature).
+    ///
+    /// Requires `T: Sync` and `Q: Sync`. Returns [`BallError::NoNeighbors`] when
+    /// fewer than two points are provided.
+    #[cfg(feature = "parallel")]
+    pub fn induce_parallel<Q>(points: Vec<T>, quasipseudometric: &Q) -> Result<Self, BallError>
+    where
+        T: Sync,
+        Q: Quasipseudometric<T> + Sync + ?Sized,
+    {
+        let radii = crate::index::parallel_induced_radii(&points, quasipseudometric)?;
+        Ok(Self { points, radii })
+    }
+
     /// Builds a cover from a precomputed [`DistanceMatrix`] without re-evaluating
     /// the quasipseudometric.
     pub fn from_matrix<Q>(
