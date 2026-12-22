@@ -12,6 +12,7 @@ use crate::predict::{LabeledBallCover, WeightedMix};
 use crate::quasipseudometric::Quasipseudometric;
 use crate::weight::{weight_candidates, Weighting};
 use std::fmt;
+use std::sync::Arc;
 
 /// Selects which points contribute to a prediction.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +40,7 @@ impl PredictionMode {
 /// `Vec<f64>` (and can be extended to other target types).
 pub struct BallCoverRegressor<T, Y> {
     inner: LabeledBallCover<T, Y>,
-    weighting: Box<dyn Weighting<T>>,
+    weighting: Arc<dyn Weighting<T> + Send + Sync>,
     mode: PredictionMode,
 }
 
@@ -63,7 +64,7 @@ impl<T, Y> BallCoverRegressor<T, Y> {
     ) -> Result<Self, LabeledCoverError>
     where
         Q: Quasipseudometric<T> + ?Sized,
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         let inner = LabeledBallCover::induce(points, targets, quasipseudometric)?;
         Ok(Self::from_labeled(inner, weighting, mode))
@@ -76,11 +77,11 @@ impl<T, Y> BallCoverRegressor<T, Y> {
         mode: PredictionMode,
     ) -> Self
     where
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         Self {
             inner,
-            weighting: Box::new(weighting),
+            weighting: Arc::new(weighting),
             mode,
         }
     }
@@ -94,10 +95,29 @@ impl<T, Y> BallCoverRegressor<T, Y> {
         mode: PredictionMode,
     ) -> Result<Self, LabeledCoverError>
     where
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         let inner = LabeledBallCover::from_parts(cover, targets)?;
         Ok(Self::from_labeled(inner, weighting, mode))
+    }
+
+    /// Fits the same weighting strategy and prediction mode to a new dataset,
+    /// reusing the shared weighting strategy without requiring it to be cloned.
+    pub fn refit<Q>(
+        &self,
+        points: Vec<T>,
+        targets: Vec<Y>,
+        quasipseudometric: &Q,
+    ) -> Result<Self, LabeledCoverError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        let inner = LabeledBallCover::induce(points, targets, quasipseudometric)?;
+        Ok(Self {
+            inner,
+            weighting: Arc::clone(&self.weighting),
+            mode: self.mode,
+        })
     }
 
     /// Returns the underlying labeled cover.
@@ -165,7 +185,7 @@ pub struct ClassPrediction<L> {
 /// already form a convex combination (no post-normalization).
 pub struct BallCoverClassifier<T, L> {
     inner: LabeledBallCover<T, L>,
-    weighting: Box<dyn Weighting<T>>,
+    weighting: Arc<dyn Weighting<T> + Send + Sync>,
     mode: PredictionMode,
 }
 
@@ -192,7 +212,7 @@ where
     ) -> Result<Self, LabeledCoverError>
     where
         Q: Quasipseudometric<T> + ?Sized,
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         let inner = LabeledBallCover::induce(points, labels, quasipseudometric)?;
         Ok(Self::from_labeled(inner, weighting, mode))
@@ -205,11 +225,11 @@ where
         mode: PredictionMode,
     ) -> Self
     where
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         Self {
             inner,
-            weighting: Box::new(weighting),
+            weighting: Arc::new(weighting),
             mode,
         }
     }
@@ -222,7 +242,7 @@ where
         mode: PredictionMode,
     ) -> Result<Self, LabeledCoverError>
     where
-        W: Weighting<T> + 'static,
+        W: Weighting<T> + Send + Sync + 'static,
     {
         let inner = LabeledBallCover::from_parts(cover, labels)?;
         Ok(Self::from_labeled(inner, weighting, mode))

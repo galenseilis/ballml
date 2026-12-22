@@ -45,8 +45,9 @@
 //! - [`data`] / [`eval`]: deterministic synthetic datasets, evaluation metrics,
 //!   and evaluation metrics.
 //! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`],
-//!   [`ParameterError`], and [`EvalError`] separate construction, induction,
-//!   weighting, parameter, and evaluation concerns.
+//!   [`ParameterError`], [`EvalError`], and [`LearningError`] separate
+//!   construction, induction, weighting, parameter, evaluation, and learning
+//!   concerns.
 //!
 //! # Quick example
 //!
@@ -107,6 +108,7 @@ pub mod cover;
 pub mod data;
 pub mod diagnostics;
 pub mod direction;
+pub mod ensemble;
 pub mod error;
 pub mod eval;
 pub mod heterogeneous;
@@ -123,9 +125,13 @@ pub use ball::{
     NearestNeighbor,
 };
 pub use cover::BallCover;
+pub use data::SeededRng;
 pub use diagnostics::{cover_diagnostics, qp_diagnostics, CoverDiagnostics, QpDiagnostics};
 pub use direction::{Direction, IntersectionRule};
-pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, WeightingError};
+pub use ensemble::{BallCoverEnsemble, EnsembleConfig, Sampling};
+pub use error::{
+    BallError, EvalError, LabeledCoverError, LearningError, ParameterError, WeightingError,
+};
 pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
 pub use heterogeneous::{FeatureSpec, FeatureValue, HeterogeneousQp};
 pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
