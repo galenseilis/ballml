@@ -36,6 +36,8 @@ assert_eq!(err, WeightingError::NotNormalized { sum: 2.0 });
 ## Weighting trait
 
 ```rust
+use ballml::Candidate;
+
 pub trait Weighting<T> {
     fn weights(&self, query: &T, candidates: &[Candidate<'_, T>]) -> Vec<f64>;
 }

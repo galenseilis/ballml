@@ -39,7 +39,10 @@ The library uses the **forward** value `d(center, point)`. For asymmetric quasip
 A `Ball<'a, T>` is a borrowed center plus a radius:
 
 ```rust
-pub struct Ball<'a, T> { /* center: &'a T, radius: f64 */ }
+pub struct Ball<'a, T> {
+    center: &'a T,
+    radius: f64,
+}
 ```
 
 The radius is normally **induced from data**, not chosen independently. For a point `x_i` in a dataset, the induced radius is the minimum forward quasipseudometric value to any other point:
