@@ -10,3 +10,7 @@ name = "ballml"
 path = "src/lib.rs"
 
 [dependencies]
+
+[[bench]]
+name = "induction"
+harness = false

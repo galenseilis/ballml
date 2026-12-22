@@ -32,9 +32,13 @@
 //!   global or local candidates and assign convex-combination weights.
 //! - [`WeightedMix`] / [`LabeledBallCover`]: mix target/"random variable" values
 //!   for global or local approximation.
-//! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`], and
-//!   [`ParameterError`] separate construction, induction, weighting, and
-//!   parameter concerns.
+//! - [`BallCoverRegressor`] / [`BallCoverClassifier`] / [`PredictionMode`]:
+//!   high-level prediction APIs with local or global modes.
+//! - [`data`] / [`eval`]: deterministic synthetic datasets and evaluation
+//!   metrics.
+//! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`],
+//!   [`ParameterError`], and [`EvalError`] separate construction, induction,
+//!   weighting, parameter, and evaluation concerns.
 //!
 //! # Quick example
 //!
@@ -86,13 +90,17 @@
 //! ```bash
 //! cargo run --example local_vs_global
 //! cargo run --example induced_balls_2d
+//! cargo run --example regression_and_classification
 //! ```
 
 pub mod ball;
 pub mod cover;
+pub mod data;
 pub mod direction;
 pub mod error;
+pub mod eval;
 pub mod index;
+pub mod model;
 pub mod predict;
 pub mod quasipseudometric;
 pub mod weight;
@@ -103,8 +111,10 @@ pub use ball::{
 };
 pub use cover::BallCover;
 pub use direction::{Direction, IntersectionRule};
-pub use error::{BallError, LabeledCoverError, ParameterError, WeightingError};
+pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, WeightingError};
+pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
 pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
+pub use model::{BallCoverClassifier, BallCoverRegressor, ClassPrediction, PredictionMode};
 pub use predict::{LabeledBallCover, WeightedMix};
 pub use quasipseudometric::{
     DiscreteQp, EuclideanQp, HammingQp, LpQp, ManhattanQp, Quasipseudometric,
