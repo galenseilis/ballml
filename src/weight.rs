@@ -1,0 +1,231 @@
+//! Candidate selection and convex-combination weighting.
+
+use crate::ball::{Ball, Boundary};
+use crate::error::WeightingError;
+use crate::quasipseudometric::Quasipseudometric;
+
+/// A candidate point for weighting/prediction.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Candidate<'a, T> {
+    /// Index of the point in the source dataset.
+    pub index: usize,
+    /// Reference to the point.
+    pub point: &'a T,
+    /// Forward quasipseudometric value from the query to this point.
+    pub quasipseudometric: f64,
+}
+
+/// A candidate with an assigned weight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WeightedCandidate<'a, T> {
+    /// The selected candidate.
+    pub candidate: Candidate<'a, T>,
+    /// Weight assigned by a [`Weighting`] strategy.
+    pub weight: f64,
+}
+
+/// Strategy for assigning convex-combination weights to candidates.
+///
+/// Implementations must return one finite, non-negative weight per candidate,
+/// in the same order as `candidates`, and the weights must sum to `1.0`.
+/// `weight_candidates` validates this contract.
+pub trait Weighting<T> {
+    /// Returns one weight per candidate, in the same order as `candidates`.
+    fn weights(&self, query: &T, candidates: &[Candidate<'_, T>]) -> Vec<f64>;
+}
+
+/// Inverse-distance weighting.
+///
+/// For each candidate with quasipseudometric value `d_i`:
+/// - if any `d_i == 0`, exact matches receive equal weight and others receive 0;
+/// - otherwise `w_i = (1 / d_i^power) / sum_j (1 / d_j^power)`.
+///
+/// This produces a convex combination (weights are non-negative and sum to 1).
+#[derive(Debug, Clone, Copy)]
+pub struct InverseDistanceWeighting {
+    /// Exponent applied to quasipseudometric values (`1.0` by default).
+    pub power: f64,
+}
+
+impl Default for InverseDistanceWeighting {
+    fn default() -> Self {
+        Self { power: 1.0 }
+    }
+}
+
+impl<T> Weighting<T> for InverseDistanceWeighting {
+    fn weights(&self, _query: &T, candidates: &[Candidate<'_, T>]) -> Vec<f64> {
+        if candidates.is_empty() {
+            return Vec::new();
+        }
+        if candidates.iter().any(|c| c.quasipseudometric == 0.0) {
+            let matches = candidates
+                .iter()
+                .filter(|c| c.quasipseudometric == 0.0)
+                .count() as f64;
+            return candidates
+                .iter()
+                .map(|c| {
+                    if c.quasipseudometric == 0.0 {
+                        1.0 / matches
+                    } else {
+                        0.0
+                    }
+                })
+                .collect();
+        }
+
+        let inv: Vec<f64> = candidates
+            .iter()
+            .map(|c| 1.0 / c.quasipseudometric.powf(self.power))
+            .collect();
+        let sum: f64 = inv.iter().sum();
+        inv.into_iter().map(|w| w / sum).collect()
+    }
+}
+
+/// Returns candidates for all points (global approximation).
+pub fn global_candidates<'a, T, Q>(
+    query: &T,
+    points: &'a [T],
+    quasipseudometric: &Q,
+) -> Vec<Candidate<'a, T>>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
+    points
+        .iter()
+        .enumerate()
+        .map(|(index, point)| Candidate {
+            index,
+            point,
+            quasipseudometric: quasipseudometric.value(query, point),
+        })
+        .collect()
+}
+
+/// Returns candidates whose induced balls contain `query` (local approximation).
+///
+/// `balls` is expected to correspond to the dataset points in order; the
+/// returned candidate index is the ball/point index.
+pub fn local_candidates<'a, T, Q>(
+    query: &T,
+    balls: &'a [Ball<'a, T>],
+    quasipseudometric: &Q,
+    boundary: Boundary,
+) -> Vec<Candidate<'a, T>>
+where
+    Q: Quasipseudometric<T> + ?Sized,
+{
+    balls
+        .iter()
+        .enumerate()
+        .filter_map(|(index, ball)| {
+            if ball.contains(query, quasipseudometric, boundary) {
+                Some(Candidate {
+                    index,
+                    point: ball.center(),
+                    quasipseudometric: quasipseudometric.value(query, ball.center()),
+                })
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// Assigns weights to candidates using `weighting` and validates convexity.
+///
+/// Returns an error if weights are missing, invalid, or do not sum to 1.0.
+/// No post-normalization is applied.
+pub fn weight_candidates<'a, T, W>(
+    query: &T,
+    candidates: Vec<Candidate<'a, T>>,
+    weighting: &W,
+) -> Result<Vec<WeightedCandidate<'a, T>>, WeightingError>
+where
+    W: Weighting<T> + ?Sized,
+{
+    if candidates.is_empty() {
+        return Err(WeightingError::NoCandidates);
+    }
+    let weights = weighting.weights(query, &candidates);
+    if weights.len() != candidates.len() {
+        return Err(WeightingError::NotNormalized { sum: f64::NAN });
+    }
+    let mut sum = 0.0_f64;
+    for (index, weight) in weights.iter().copied().enumerate() {
+        if !weight.is_finite() || weight < 0.0 {
+            return Err(WeightingError::InvalidWeight { index, weight });
+        }
+        sum += weight;
+    }
+    if (sum - 1.0).abs() > 1e-12 {
+        return Err(WeightingError::NotNormalized { sum });
+    }
+    Ok(candidates
+        .into_iter()
+        .zip(weights)
+        .map(|(candidate, weight)| WeightedCandidate { candidate, weight })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::induce_balls;
+
+    fn abs_qp(a: &i64, b: &i64) -> f64 {
+        (*a - *b).abs() as f64
+    }
+
+    #[test]
+    fn inverse_distance_weights_sum_to_one() {
+        let points = [0_i64, 2_i64, 4_i64];
+        let query = 1_i64;
+        let candidates = global_candidates(&query, &points, &abs_qp);
+        let weighted =
+            weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
+        let sum: f64 = weighted.iter().map(|w| w.weight).sum();
+        assert!((sum - 1.0).abs() < 1e-12);
+        assert!(weighted[0].weight > weighted[2].weight); // closer point gets more weight
+    }
+
+    #[test]
+    fn inverse_distance_prefers_exact_match() {
+        let points = [0_i64, 2_i64, 4_i64];
+        let query = 2_i64;
+        let candidates = global_candidates(&query, &points, &abs_qp);
+        let weighted =
+            weight_candidates(&query, candidates, &InverseDistanceWeighting::default()).unwrap();
+        assert_eq!(weighted[1].weight, 1.0);
+        assert_eq!(weighted[0].weight, 0.0);
+        assert_eq!(weighted[2].weight, 0.0);
+    }
+
+    #[test]
+    fn weighting_rejects_unnormalized_weights() {
+        struct Bad;
+        impl Weighting<i64> for Bad {
+            fn weights(&self, _query: &i64, candidates: &[Candidate<'_, i64>]) -> Vec<f64> {
+                vec![1.0; candidates.len()]
+            }
+        }
+        let points = [0_i64, 2_i64];
+        let query = 1_i64;
+        let candidates = global_candidates(&query, &points, &abs_qp);
+        let err = weight_candidates(&query, candidates, &Bad).unwrap_err();
+        assert_eq!(err, WeightingError::NotNormalized { sum: 2.0 });
+    }
+
+    #[test]
+    fn local_candidates_use_induced_balls() {
+        let points = [0_i64, 7_i64, 10_i64];
+        let balls = induce_balls(&points, &abs_qp).unwrap();
+        // query 6 is inside b0 (radius 7, d(0,6)=6) and b1 (radius 3, d(7,6)=1) but not b2 (radius 3, d(10,6)=4)
+        let local = local_candidates(&6_i64, &balls, &abs_qp, Boundary::Exclude);
+        let mut indices: Vec<usize> = local.iter().map(|c| c.index).collect();
+        indices.sort();
+        assert_eq!(indices, vec![0, 1]);
+    }
+}

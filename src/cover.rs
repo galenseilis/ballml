@@ -1,0 +1,138 @@
+//! Dataset-level ball covers.
+
+use crate::ball::{induced_radii, Ball, Boundary};
+use crate::error::BallError;
+use crate::quasipseudometric::Quasipseudometric;
+use crate::weight::Candidate;
+
+/// A dataset of points with induced ball radii.
+///
+/// Stores points and their induced radii. Balls borrow points from this
+/// structure, avoiding self-referential storage.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BallCover<T> {
+    points: Vec<T>,
+    radii: Vec<f64>,
+}
+
+impl<T> BallCover<T> {
+    /// Builds a ball cover by inducing a radius for every point.
+    ///
+    /// Returns [`BallError::NoNeighbors`] when fewer than two points are
+    /// provided.
+    pub fn induce<Q>(points: Vec<T>, quasipseudometric: &Q) -> Result<Self, BallError>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        let radii = induced_radii(&points, quasipseudometric)?;
+        Ok(Self { points, radii })
+    }
+
+    /// Returns the points.
+    pub fn points(&self) -> &[T] {
+        &self.points
+    }
+
+    /// Returns the induced radii.
+    pub fn radii(&self) -> &[f64] {
+        &self.radii
+    }
+
+    /// Returns the number of points.
+    pub fn len(&self) -> usize {
+        self.points.len()
+    }
+
+    /// Returns whether the cover has no points.
+    pub fn is_empty(&self) -> bool {
+        self.points.is_empty()
+    }
+
+    /// Returns the induced ball for `index`.
+    pub fn ball(&self, index: usize) -> Option<Ball<'_, T>> {
+        let center = self.points.get(index)?;
+        let radius = *self.radii.get(index)?;
+        Some(Ball::from_parts(center, radius))
+    }
+
+    /// Returns an iterator over induced balls.
+    pub fn balls(&self) -> impl Iterator<Item = Ball<'_, T>> + '_ {
+        self.points
+            .iter()
+            .zip(self.radii.iter().copied())
+            .map(|(center, radius)| Ball::from_parts(center, radius))
+    }
+
+    /// Returns global candidates for a query.
+    pub fn global_candidates<Q>(&self, query: &T, quasipseudometric: &Q) -> Vec<Candidate<'_, T>>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        crate::weight::global_candidates(query, &self.points, quasipseudometric)
+    }
+
+    /// Returns local candidates for a query (points whose induced balls contain it).
+    pub fn local_candidates<Q>(
+        &self,
+        query: &T,
+        quasipseudometric: &Q,
+        boundary: Boundary,
+    ) -> Vec<Candidate<'_, T>>
+    where
+        Q: Quasipseudometric<T> + ?Sized,
+    {
+        self.points
+            .iter()
+            .zip(self.radii.iter().copied())
+            .enumerate()
+            .filter_map(|(index, (point, radius))| {
+                let ball = Ball::from_parts(point, radius);
+                if ball.contains(query, quasipseudometric, boundary) {
+                    Some(Candidate {
+                        index,
+                        point,
+                        quasipseudometric: quasipseudometric.value(query, point),
+                    })
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn abs_qp(a: &i64, b: &i64) -> f64 {
+        (*a - *b).abs() as f64
+    }
+
+    #[test]
+    fn ball_cover_induces_and_queries() {
+        let cover = BallCover::induce(vec![0_i64, 7_i64, 10_i64], &abs_qp).unwrap();
+        assert_eq!(cover.len(), 3);
+        assert_eq!(cover.radii(), &[7.0, 3.0, 3.0]);
+
+        let b1 = cover.ball(1).unwrap();
+        assert_eq!(b1.center(), &7_i64);
+        assert_eq!(b1.radius(), 3.0);
+
+        let local = cover.local_candidates(&6_i64, &abs_qp, Boundary::Exclude);
+        let mut indices: Vec<usize> = local.iter().map(|c| c.index).collect();
+        indices.sort();
+        assert_eq!(indices, vec![0, 1]);
+
+        let global = cover.global_candidates(&6_i64, &abs_qp);
+        assert_eq!(global.len(), 3);
+    }
+
+    #[test]
+    fn ball_cover_requires_two_points() {
+        assert_eq!(
+            BallCover::induce(vec![0_i64], &abs_qp).unwrap_err(),
+            BallError::NoNeighbors
+        );
+    }
+}
