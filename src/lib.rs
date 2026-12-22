@@ -40,8 +40,10 @@
 //!   and text fields.
 //! - [`qp_diagnostics`] / [`cover_diagnostics`]: empirical checks of
 //!   quasipseudometric properties, neighbor graphs, and ball overlap.
-//! - [`data`] / [`eval`]: deterministic synthetic datasets and evaluation
-//!   metrics.
+//! - [`DissimilarityPair`] / [`WeightedL1Qp`] / [`learn_lp_power`]: learn convex
+//!   feature weights and Lp exponents from labeled dissimilarity pairs.
+//! - [`data`] / [`eval`]: deterministic synthetic datasets, evaluation metrics,
+//!   and evaluation metrics.
 //! - Errors: [`BallError`], [`LabeledCoverError`], [`WeightingError`],
 //!   [`ParameterError`], and [`EvalError`] separate construction, induction,
 //!   weighting, parameter, and evaluation concerns.
@@ -109,6 +111,7 @@ pub mod error;
 pub mod eval;
 pub mod heterogeneous;
 pub mod index;
+pub mod learn;
 pub mod model;
 pub mod noisy;
 pub mod predict;
@@ -126,6 +129,9 @@ pub use error::{BallError, EvalError, LabeledCoverError, ParameterError, Weighti
 pub use eval::{classification_accuracy, regression_metrics, RegressionMetrics};
 pub use heterogeneous::{FeatureSpec, FeatureValue, HeterogeneousQp};
 pub use index::{BruteForceIndex, DistanceMatrix, RadiusIndex};
+pub use learn::{
+    learn_feature_weights, learn_lp_power, DissimilarityPair, FeatureWeightConfig, WeightedL1Qp,
+};
 pub use model::{BallCoverClassifier, BallCoverRegressor, ClassPrediction, PredictionMode};
 pub use noisy::{NoisyTarget, VarianceWeighting};
 pub use predict::{LabeledBallCover, WeightedMix};

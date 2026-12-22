@@ -177,3 +177,56 @@ impl fmt::Display for EvalError {
 }
 
 impl std::error::Error for EvalError {}
+
+/// Errors returned by parameter learning and ensemble construction.
+#[derive(Debug, Clone, PartialEq)]
+pub enum LearningError {
+    /// No training pairs or points were provided.
+    Empty,
+    /// Feature vectors in the training pairs have inconsistent dimensions.
+    DimensionMismatch { expected: usize, found: usize },
+    /// A desired dissimilarity target must be finite and non-negative.
+    InvalidTarget { index: usize, target: f64 },
+    /// A feature value was not finite.
+    NonFiniteFeature { pair: usize, coordinate: usize },
+    /// Power search bounds must be finite, positive, and strictly ordered.
+    InvalidBounds { lower: f64, upper: f64 },
+    /// Optimizer configuration was invalid.
+    InvalidConfig,
+    /// Fewer than two points are available to induce balls.
+    InsufficientPoints { available: usize, required: usize },
+}
+
+impl fmt::Display for LearningError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LearningError::Empty => write!(f, "training data must not be empty"),
+            LearningError::DimensionMismatch { expected, found } => write!(
+                f,
+                "feature dimension mismatch: expected {expected}, got {found}"
+            ),
+            LearningError::InvalidTarget { index, target } => write!(
+                f,
+                "dissimilarity target at pair {index} must be finite and non-negative, got {target}"
+            ),
+            LearningError::NonFiniteFeature { pair, coordinate } => write!(
+                f,
+                "non-finite feature at pair {pair}, coordinate {coordinate}"
+            ),
+            LearningError::InvalidBounds { lower, upper } => write!(
+                f,
+                "power bounds must be finite, positive, and ordered, got [{lower}, {upper}]"
+            ),
+            LearningError::InvalidConfig => write!(f, "invalid optimizer configuration"),
+            LearningError::InsufficientPoints {
+                available,
+                required,
+            } => write!(
+                f,
+                "need at least {required} points to induce balls, got {available}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for LearningError {}

@@ -17,10 +17,17 @@ pub fn linspace(start: f64, stop: f64, n: usize) -> Vec<f64> {
     }
 }
 
-struct Rng(u64);
+/// A deterministic SplitMix64-style pseudo-random generator.
+///
+/// Exposed so callers (for example, ensemble constructors) can reproduce
+/// sampling without adding a dependency. `seed == 0` is remapped to a fixed
+/// non-zero constant.
+#[derive(Debug, Clone)]
+pub struct SeededRng(u64);
 
-impl Rng {
-    fn new(seed: u64) -> Self {
+impl SeededRng {
+    /// Creates a generator from `seed`.
+    pub fn new(seed: u64) -> Self {
         Self(if seed == 0 {
             0x9e37_79b9_7f4a_7c15
         } else {
@@ -28,7 +35,8 @@ impl Rng {
         })
     }
 
-    fn unit(&mut self) -> f64 {
+    /// Returns the next pseudo-random `f64` in `[0, 1)`.
+    pub fn unit(&mut self) -> f64 {
         // SplitMix64-style step; keep 53 bits of mantissa.
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
@@ -38,10 +46,34 @@ impl Rng {
         (z >> 11) as f64 / (1_u64 << 53) as f64
     }
 
-    fn uniform(&mut self, low: f64, high: f64) -> f64 {
+    /// Returns a pseudo-random `f64` in `[low, high)`.
+    pub fn uniform(&mut self, low: f64, high: f64) -> f64 {
         low + (high - low) * self.unit()
     }
+
+    /// Shuffles a slice in place using Fisher-Yates.
+    pub fn shuffle<T>(&mut self, slice: &mut [T]) {
+        for i in (1..slice.len()).rev() {
+            let j = (self.unit() * (i + 1) as f64) as usize;
+            slice.swap(i, j);
+        }
+    }
+
+    /// Returns `count` indices in `[0, len)` sampled without replacement.
+    ///
+    /// Clamps `count` to `len` and returns them in ascending order (so the
+    /// sampled subset preserves the original dataset order).
+    pub fn sample_indices(&mut self, len: usize, count: usize) -> Vec<usize> {
+        let count = count.min(len);
+        let mut indices: Vec<usize> = (0..len).collect();
+        self.shuffle(&mut indices);
+        indices.truncate(count);
+        indices.sort_unstable();
+        indices
+    }
 }
+
+type Rng = SeededRng;
 
 /// Generates a noisy 1D linear dataset `(points, targets)`.
 ///
