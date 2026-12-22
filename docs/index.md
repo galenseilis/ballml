@@ -19,7 +19,10 @@ The current Rust core (`src/`) provides:
 - **`NoisyTarget` / `VarianceWeighting`** — observation-error propagation and reliability-aware convex weighting.
 - **`HeterogeneousQp`** — convex feature weighting over numeric, categorical, and text fields.
 - **`qp_diagnostics` / `cover_diagnostics`** — empirical quasipseudometric properties, neighbor graphs, and ball overlap.
-- **`data` / `eval`** — deterministic synthetic datasets and evaluation metrics.
+- **`learn_feature_weights` / `learn_lp_power` / `WeightedL1Qp`** — fit convex feature weights and Lp exponents from labeled dissimilarity pairs.
+- **`BallCoverEnsemble`** — deterministic subsample/bootstrap ensembles with convex member weights.
+- **`parallel` feature** — scoped-thread induction (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`).
+- **`data` / `eval`** — deterministic synthetic datasets, evaluation metrics, and `SeededRng`.
 
 ## Quick example
 

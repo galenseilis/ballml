@@ -17,9 +17,12 @@ Implemented (Rust prototype):
 - Observation-error propagation (`NoisyTarget`) and variance-aware convex weighting (`VarianceWeighting`)
 - Heterogeneous records (`FeatureValue`, `FeatureSpec`, `HeterogeneousQp`) with domain validation
 - Empirical diagnostics for quasipseudometric properties and induced cover overlap (`qp_diagnostics`, `cover_diagnostics`)
+- Quasipseudometric parameter learning (`learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp`)
+- Deterministic subsample/bootstrap ensembles (`BallCoverEnsemble`, `SeededRng`)
+- Optional CPU-parallel brute-force induction and cached distance matrices (`parallel` feature)
 - Deterministic synthetic datasets (`data`) and evaluation metrics (`eval`)
 - `from_parts` reconstruction for serialized cover/model state
-- Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`, `EvalError`)
+- Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`, `EvalError`, `LearningError`)
 - Modular Rust source layout with flat root re-exports
 - Runnable examples with SVG plots and dependency-free benchmarks
 - Rust tests, crate-level doctest, and CI
@@ -27,9 +30,8 @@ Implemented (Rust prototype):
 Not implemented yet:
 
 - missing/erroneous data handling (under design)
-- metric/quasipseudometric learning
-- indexing beyond brute force
-- parallelism, GPU, out-of-core
+- smart metric/quasipseudometric indexing beyond brute force
+- out-of-core workflows and GPU acceleration
 - stable public API / packaging
 
 ## Phase 0 — Foundation (complete)
@@ -67,16 +69,17 @@ Not implemented yet:
 - [x] Domain constraints on quasipseudometrics and targets (`ParameterError`, NaN domain violations)
 - [x] Support for heterogeneous domains (`HeterogeneousQp`: numeric, categorical, text; custom quasipseudometrics for graphs)
 
-## Phase 4 — Learning and analysis (in progress)
+## Phase 4 — Learning and analysis (complete)
 
-- [ ] Learn quasipseudometric parameters from data
+- [x] Learn quasipseudometric parameters from data (`learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp`)
 - [x] Diagnostics for induced covers / neighbor graphs / overlap structure (`qp_diagnostics`, `cover_diagnostics`)
-- [ ] Ensemble/random-arrangement models
+- [x] Ensemble/random-arrangement models (`BallCoverEnsemble`, `Sampling`, `EnsembleConfig`)
 - [x] Uncertainty-aware predictions (`NoisyTarget` variance propagation)
 
-## Phase 5 — Performance and interoperability
+## Phase 5 — Performance and interoperability (in progress)
 
-- [ ] Parallel CPU induction/query
+- [x] Parallel CPU induction (`parallel` feature: `parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`)
+- [ ] Parallel query/candidate selection
 - [ ] Smart metric/quasipseudometric indexing
 - [ ] Out-of-core workflows
 - [ ] GPU acceleration experiments (NVIDIA/AMD)

@@ -98,6 +98,28 @@ Generated plot (`examples/output/noisy_and_heterogeneous.svg`):
 
 ![Noisy observations and propagated uncertainty plot](assets/noisy_and_heterogeneous.svg)
 
+## Learning and ensembles
+
+```bash
+cargo run --example learning_and_ensembles
+cargo run --features parallel --example learning_and_ensembles
+```
+
+This example fits an `L^p` exponent and convex feature weights from labeled
+dissimilarity pairs, builds a bootstrap `BallCoverEnsemble`, and (with the
+`parallel` feature) induces a cover on scoped worker threads:
+
+- **Parameter learning:** recovers a known `L^p` power and convex feature
+  weights with `learn_lp_power` and `WeightedL1Qp::from_pairs`.
+- **Ensemble:** compares a single ball-cover regressor with a 12-member
+  bootstrap ensemble on `noisy_linear_1d`.
+- **Parallel induction:** prints the parallel induced cover size when compiled
+  with `--features parallel`.
+
+Generated plot (`examples/output/learning_and_ensembles.svg`):
+
+![Single model vs bootstrap ensemble plot](assets/learning_and_ensembles.svg)
+
 ## Benchmarks
 
 ```bash

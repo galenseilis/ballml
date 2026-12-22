@@ -451,17 +451,71 @@ assert_eq!(report.points, 3);
 See [Robustness and diagnostics](concepts/robustness-and-diagnostics.md) for
 the domain-validation and variance-propagation rules.
 
+## Learning and ensembles
+
+`DissimilarityPair` supplies labeled forward dissimilarities for fitting
+parameters. `learn_feature_weights` / `WeightedL1Qp::from_pairs` return convex
+feature weights; `learn_lp_power` fits an `L^p` exponent. `BallCoverEnsemble`
+combines multiple resampled `BallCoverRegressor` members with convex member
+weights:
+
+```rust
+use ballml::{
+    BallCoverEnsemble, BallCoverRegressor, DissimilarityPair, EnsembleConfig,
+    FeatureWeightConfig, InverseDistanceWeighting, PredictionMode,
+    Sampling, WeightedL1Qp,
+};
+
+let pairs = vec![
+    DissimilarityPair { a: vec![1.0, 0.0], b: vec![0.0, 0.0], target: 0.25 },
+    DissimilarityPair { a: vec![0.0, 1.0], b: vec![0.0, 0.0], target: 0.75 },
+];
+let qp = WeightedL1Qp::from_pairs(&pairs, FeatureWeightConfig::default()).unwrap();
+assert!((qp.weights().iter().sum::<f64>() - 1.0).abs() < 1e-12);
+
+fn abs_qp(a: &f64, b: &f64) -> f64 { (a - b).abs() }
+
+let points = vec![0.0_f64, 1.0, 2.0, 3.0, 4.0];
+let targets = vec![0.0_f64, 1.0, 2.0, 3.0, 4.0];
+let base = BallCoverRegressor::new(
+    points.clone(),
+    targets.clone(),
+    &abs_qp,
+    InverseDistanceWeighting::default(),
+    PredictionMode::Global,
+).unwrap();
+let ensemble = BallCoverEnsemble::fit(
+    &base,
+    points,
+    targets,
+    &abs_qp,
+    EnsembleConfig {
+        members: 4,
+        sample_size: Some(4),
+        sampling: Sampling::Bootstrap,
+        seed: 7,
+    },
+).unwrap();
+assert!(ensemble.predict(&2.0, &abs_qp).unwrap().is_some());
+```
+
+With the optional `parallel` Cargo feature, `parallel_induced_radii`,
+`BallCover::induce_parallel`, and `DistanceMatrix::build_parallel` perform
+brute-force evaluation across scoped worker threads. See
+[Learning quasipseudometrics and ensembles](concepts/learning-and-ensembles.md).
+
 ## Error types
 
 Errors are separated by concern:
 
 | Type | Raised by |
 |---|---|
-| `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `RadiusIndex::induced_radii`, `BallCover::from_parts` |
+| `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `induced_radius_at`, `RadiusIndex::induced_radii`, `BallCover::from_parts` |
 | `LabeledCoverError` | `LabeledBallCover::induce` / `from_parts`, model constructors (wraps `BallError` via `Induction`) |
-| `ParameterError` | `LpQp::new`, `HeterogeneousQp::new` / `uniform`, `NoisyTarget::new`, `VarianceWeighting::new` |
-| `WeightingError` | `weight_candidates`, `predict_global`, `predict_local`, model `predict` |
+| `ParameterError` | `LpQp::new`, `WeightedL1Qp::new`, `HeterogeneousQp::new` / `uniform`, `NoisyTarget::new`, `VarianceWeighting::new` |
+| `WeightingError` | `weight_candidates`, `predict_global`, `predict_local`, model `predict`, `BallCoverEnsemble::set_member_weights` / `predict` |
 | `EvalError` | `regression_metrics`, `classification_accuracy`, `qp_diagnostics`, `cover_diagnostics` |
+| `LearningError` | `learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp::from_pairs`, `BallCoverEnsemble::fit` |
 
 ```rust
 use ballml::{Ball, BallError, LabeledBallCover, LabeledCoverError};

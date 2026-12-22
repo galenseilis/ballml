@@ -28,10 +28,12 @@ jobs:
         run: cargo fmt --check
 
       - name: Lint
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets --all-features -- -D warnings
 
       - name: Test
-        run: cargo test
+        run: |
+          cargo test
+          cargo test --features parallel
 
       - name: Check rustdoc
         env:
@@ -44,3 +46,5 @@ jobs:
           cargo run --example induced_balls_2d
           cargo run --example regression_and_classification
           cargo run --example noisy_and_heterogeneous
+          cargo run --example learning_and_ensembles
+          cargo run --features parallel --example learning_and_ensembles

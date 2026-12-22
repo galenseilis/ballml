@@ -11,9 +11,12 @@
 git clone https://github.com/galenseilis/ballml.git
 cd ballml
 cargo test
+cargo test --features parallel
 ```
 
-The test suite includes unit tests and a crate-level doctest.
+The test suite includes unit tests and a crate-level doctest. Enable the
+`parallel` Cargo feature to also test scoped-thread radius and distance-matrix
+induction.
 
 ## Run the examples
 
@@ -24,6 +27,7 @@ cargo run --example local_vs_global
 cargo run --example induced_balls_2d
 cargo run --example regression_and_classification
 cargo run --example noisy_and_heterogeneous
+cargo run --example learning_and_ensembles
 ```
 
 See [Examples](examples.md) for what each example demonstrates, and run
@@ -68,10 +72,12 @@ The generated site is written to `site/` (configured in `zensical.toml`).
 │   ├── cover.rs        # BallCover
 │   ├── data.rs         # deterministic synthetic datasets
 │   ├── direction.rs    # Direction and IntersectionRule
+│   ├── ensemble.rs     # BallCoverEnsemble, EnsembleConfig, Sampling
 │   ├── error.rs        # separated error types
 │   ├── eval.rs         # regression and classification metrics
 │   ├── heterogeneous.rs  # FeatureValue, FeatureSpec, HeterogeneousQp
-│   ├── index.rs        # RadiusIndex, BruteForceIndex, DistanceMatrix
+│   ├── index.rs        # RadiusIndex, BruteForceIndex, DistanceMatrix, parallel helpers
+│   ├── learn.rs        # DissimilarityPair, parameter learners, WeightedL1Qp
 │   ├── model.rs        # BallCoverRegressor, BallCoverClassifier, PredictionMode
 │   ├── noisy.rs        # NoisyTarget and VarianceWeighting
 │   ├── diagnostics.rs  # qp_diagnostics and cover_diagnostics

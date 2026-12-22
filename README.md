@@ -10,6 +10,8 @@ The current core provides:
 - pluggable weighting (`Weighting<T>`) with an inverse-distance convex-combination strategy
 - generic target mixing (`WeightedMix`), `BallCoverRegressor`, and `BallCoverClassifier` with `PredictionMode`
 - observation-error propagation (`NoisyTarget`, `VarianceWeighting`), heterogeneous domains (`HeterogeneousQp`), and empirical diagnostics (`qp_diagnostics`, `cover_diagnostics`)
+- parameter learning from labeled dissimilarity pairs (`learn_feature_weights`, `learn_lp_power`, `WeightedL1Qp`) and deterministic ensembles (`BallCoverEnsemble`, `SeededRng`)
+- optional `parallel` feature for scoped-thread brute-force induction (`parallel_induced_radii`, `BallCover::induce_parallel`, `DistanceMatrix::build_parallel`)
 - deterministic synthetic datasets (`data`), evaluation metrics (`eval`), and dependency-free benchmarks
 
 ## Status
@@ -20,6 +22,7 @@ This project is experimental and the API will change. The implementation is inte
 
 ```bash
 cargo test
+cargo test --features parallel
 ```
 
 ## Run examples
@@ -31,6 +34,7 @@ cargo run --example local_vs_global
 cargo run --example induced_balls_2d
 cargo run --example regression_and_classification
 cargo run --example noisy_and_heterogeneous
+cargo run --example learning_and_ensembles
 ```
 
 Run dependency-free microbenchmarks:
