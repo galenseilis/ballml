@@ -1,0 +1,63 @@
+# Examples
+
+The repository includes runnable Rust examples. Each example prints diagnostics and writes a non-versioned SVG plot to `examples/output/`.
+
+## Local vs global approximation
+
+```bash
+cargo run --example local_vs_global
+```
+
+This example builds a 1D labeled dataset with an outlier:
+
+| x | target |
+|---:|---:|
+| 0.0 | 0.0 |
+| 1.0 | 0.8 |
+| 2.0 | 2.2 |
+| 3.5 | 3.2 |
+| 7.0 | 7.5 |
+| 10.0 | 100.0 |
+
+It induces a `LabeledBallCover`, then evaluates global and local predictions over a query grid.
+
+What to look for:
+
+- **Global** uses all points, so the outlier at `(10, 100)` pulls predictions upward.
+- **Local** uses only points whose induced balls contain the query (open boundary), so it follows nearby data more closely.
+- The console prints induced radii and the prediction at `x=6.0`.
+
+Generated plot (`examples/output/local_vs_global.svg`):
+
+![Local vs global approximation plot](assets/local_vs_global.svg)
+
+## Induced 2D balls
+
+```bash
+cargo run --example induced_balls_2d
+```
+
+This example builds a 2D point set, computes Euclidean nearest-neighbor radii, and checks whether a query point is inside each induced ball.
+
+Points used:
+
+- `p0 = (1.0, 1.0)`
+- `p1 = (2.0, 2.0)`
+- `p2 = (4.0, 1.5)`
+- `p3 = (5.0, 4.5)`
+- `p4 = (7.0, 3.0)`
+
+What to look for:
+
+- Each radius is the forward quasipseudometric value to the nearest other point.
+- The query `(2.4, 1.8)` is inside some induced balls but not others.
+- Boundary policy is explicit; this example uses `Boundary::Exclude`.
+
+Generated plot (`examples/output/induced_balls_2d.svg`):
+
+![Induced 2D balls plot](assets/induced_balls_2d.svg)
+
+## Notes
+
+- Example plot files are intentionally gitignored under `examples/output/`.
+- The SVG copies in `docs/assets/` are documentation assets used by this site.

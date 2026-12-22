@@ -1,5 +1,52 @@
 # ballml
 
-A Rust library for machine learning over ball-induced regions and quasipseudometrics.
+`ballml` is an early Rust-first prototype for instance-based learning over ball-induced regions and quasipseudometrics.
 
-Status: early Rust-first prototype (API will change).
+The current core provides:
+
+- a shared `Quasipseudometric<T>` abstraction (closures implement it automatically)
+- borrowed-center `Ball`s with induced nearest-neighbor radii
+- global/local candidate selection over induced ball covers
+- pluggable weighting (`Weighting<T>`) with an inverse-distance convex-combination strategy
+- generic target mixing (`WeightedMix`) and a labeled ball-cover predictor for local/global approximation
+
+## Status
+
+This project is experimental and the API will change. The implementation is intentionally Rust-first for now.
+
+## Build and test
+
+```bash
+cargo test
+```
+
+## Run examples
+
+Examples print diagnostics and write non-versioned SVG plots to `examples/output/`.
+
+```bash
+cargo run --example local_vs_global
+cargo run --example induced_balls_2d
+```
+
+## Documentation
+
+Project documentation is built with [Zensical](https://zensical.org/) (`zensical.toml`, `docs/`).
+
+```bash
+pip install zensical
+zensical serve
+```
+
+Generate Rust API docs locally:
+
+```bash
+cargo doc --open
+```
+
+## Concepts
+
+- **Quasipseudometric**: a forward value `d(a, b)`; symmetry/metric axioms are not assumed.
+- **Induced ball**: for a point `x_i`, radius `r(x_i) = min_{j != i} d(x_i, x_j)`.
+- **Boundary policy**: `Boundary::Include` (closed) or `Boundary::Exclude` (open).
+- **Local vs global**: local prediction uses candidates whose induced balls contain the query; global prediction uses all points.

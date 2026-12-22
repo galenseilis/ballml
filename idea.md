@@ -20,9 +20,13 @@ For the local approximation: For each point we can find the largest region induc
 
 Now suppose that for every point in our original domain X we have a set of random variables.
 
-Use the quasi-b-pseudometric itself as mixture weights. By default the weights are a kind of normalized "proximity" like this:
+Use the quasi-b-pseudometric itself as mixture weights. Weights must be coefficients of a convex combination: `w_i >= 0` and `sum_i w_i = 1` (no post-normalization). Implementations should raise an error if this is not satisfied.
 
-w_i = 1 - d(u, x_i) / sum(d(u, x_i) for i in point_index) for a given point u.
+One valid default is inverse-distance weighting (with power `p > 0`):
+
+`w_i = (1 / d(u, x_i)^p) / sum_j (1 / d(u, x_j)^p)`
+
+with the exact-match rule: if one or more points satisfy `d(u, x_i) = 0`, assign equal weight `1/m` to those `m` points and `0` to all others.
 
 Allow for other weighting functions in the API.
 

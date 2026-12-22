@@ -1,0 +1,61 @@
+# ballml
+
+`ballml` is an early Rust-first library for instance-based learning over **ball-induced regions** and **quasipseudometrics**.
+
+It explores a simple geometric idea: use a shared quasipseudometric to induce a local region around each datapoint, then use those regions to make local or global predictions with convex-combination weights.
+
+> **Status:** experimental prototype. The API is still evolving.
+
+## What is implemented
+
+The current Rust core (`src/lib.rs`) provides:
+
+- **`Quasipseudometric<T>`** — a trait for forward values `d(a, b) -> f64` (blanket-implemented for `Fn(&T, &T) -> f64` closures).
+- **`Ball<'a, T>`** — a borrowed center with an induced (or explicit) radius.
+- **`nearest_neighbor` / `induce_balls` / `BallCover`** — nearest-neighbor radius induction over a dataset.
+- **`Boundary`** — explicit open/closed boundary policy (`Exclude` / `Include`).
+- **`Candidate` / `Weighting` / `InverseDistanceWeighting`** — candidate selection and convex-combination weighting.
+- **`WeightedMix` / `LabeledBallCover`** — generic target mixing for local/global approximation.
+
+## Quick example
+
+```rust
+use ballml::{Boundary, InverseDistanceWeighting, LabeledBallCover};
+
+fn abs_qp(a: &f64, b: &f64) -> f64 {
+    (a - b).abs()
+}
+
+fn main() {
+    let points = vec![0.0, 1.0, 2.0, 10.0];
+    let targets = vec![0.0, 1.0, 2.0, 100.0];
+    let model = LabeledBallCover::induce(points, targets, &abs_qp).unwrap();
+
+    let global = model
+        .predict_global(&1.5, &abs_qp, &InverseDistanceWeighting::default())
+        .unwrap()
+        .unwrap();
+
+    let local = model
+        .predict_local(&1.5, &abs_qp, &InverseDistanceWeighting::default(), Boundary::Exclude)
+        .unwrap()
+        .unwrap();
+
+    println!("global={global:.3}, local={local:.3}");
+    // local is less influenced by the distant outlier (10.0, 100.0)
+}
+```
+
+## Visual intuition
+
+Induced balls are determined by the nearest neighbor under the shared quasipseudometric (2D Euclidean example):
+
+![Induced 2D balls](assets/induced_balls_2d.svg)
+
+## Where to go next
+
+- [Getting started](getting-started.md) — build, test, and run examples.
+- [Concepts](concepts/quasipseudometrics-and-balls.md) — the model behind the API.
+- [API guide](api.md) — practical usage of the current Rust API.
+- [Examples](examples.md) — runnable demos and generated plots.
+- [Roadmap](roadmap.md) — planned direction from the project notes.

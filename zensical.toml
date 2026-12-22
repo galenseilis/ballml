@@ -1,0 +1,30 @@
+[project]
+site_name = "ballml"
+site_description = "Rust-first library for ball-induced regions and quasipseudometric instance-based learning."
+site_author = "Galen Seilis"
+repo_url = "https://github.com/galenseilis/ballml"
+repo_name = "galenseilis/ballml"
+docs_dir = "docs"
+site_dir = "site"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started.md" },
+  { "Concepts" = [
+    "concepts/quasipseudometrics-and-balls.md",
+    "concepts/local-and-global-approximation.md",
+    "concepts/weighting.md",
+  ] },
+  { "API guide" = "api.md" },
+  { "Examples" = "examples.md" },
+  { "Roadmap" = "roadmap.md" },
+]
+
+[project.theme]
+features = [
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "content.code.copy",
+  "search.highlight",
+]

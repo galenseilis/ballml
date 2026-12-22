@@ -1,0 +1,68 @@
+# Getting started
+
+## Prerequisites
+
+- A Rust toolchain (`cargo`, `rustc`). The crate currently uses edition 2021.
+- Python is only needed if you want to build this documentation site with Zensical.
+
+## Clone and test
+
+```bash
+git clone https://github.com/galenseilis/ballml.git
+cd ballml
+cargo test
+```
+
+The test suite includes unit tests and a crate-level doctest.
+
+## Run the examples
+
+The repository includes runnable examples that print diagnostics and write SVG plots to `examples/output/` (gitignored).
+
+```bash
+cargo run --example local_vs_global
+cargo run --example induced_balls_2d
+```
+
+See [Examples](examples.md) for what each example demonstrates.
+
+## Build API docs (rustdoc)
+
+```bash
+cargo doc --open
+```
+
+## Build this documentation site
+
+This documentation is written for [Zensical](https://zensical.org/).
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install zensical
+zensical serve
+```
+
+Then open `http://localhost:8000`.
+
+To build static files:
+
+```bash
+zensical build
+```
+
+The generated site is written to `site/` (configured in `zensical.toml`).
+
+## Current project layout
+
+```text
+.
+├── Cargo.toml
+├── src/
+│   └── lib.rs          # Rust core (current prototype)
+├── examples/           # runnable examples (plots go to examples/output/)
+├── docs/               # Zensical documentation
+├── zensical.toml       # docs site configuration
+├── idea.md             # design notes / working ideas
+└── notes.txt           # reference links
+```
