@@ -23,7 +23,6 @@ Implemented (Rust prototype):
 
 Not implemented yet:
 
-- classification/regression model APIs
 - metric/quasipseudometric learning
 - missing/erroneous data handling
 - indexing beyond brute force
