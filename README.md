@@ -9,6 +9,7 @@ The current core provides:
 - global/local candidate selection over induced ball covers
 - pluggable weighting (`Weighting<T>`) with an inverse-distance convex-combination strategy
 - generic target mixing (`WeightedMix`), `BallCoverRegressor`, and `BallCoverClassifier` with `PredictionMode`
+- observation-error propagation (`NoisyTarget`, `VarianceWeighting`), heterogeneous domains (`HeterogeneousQp`), and empirical diagnostics (`qp_diagnostics`, `cover_diagnostics`)
 - deterministic synthetic datasets (`data`), evaluation metrics (`eval`), and dependency-free benchmarks
 
 ## Status
@@ -29,6 +30,7 @@ Examples print diagnostics and write non-versioned SVG plots to `examples/output
 cargo run --example local_vs_global
 cargo run --example induced_balls_2d
 cargo run --example regression_and_classification
+cargo run --example noisy_and_heterogeneous
 ```
 
 Run dependency-free microbenchmarks:

@@ -14,6 +14,9 @@ Implemented (Rust prototype):
 - Pluggable convex-combination weighting (`InverseDistanceWeighting` default)
 - Generic target mixing (`WeightedMix` for `f64`, `Vec<f64>`)
 - Labeled local/global prediction (`LabeledBallCover`), `BallCoverRegressor`, `BallCoverClassifier`, and `PredictionMode`
+- Observation-error propagation (`NoisyTarget`) and variance-aware convex weighting (`VarianceWeighting`)
+- Heterogeneous records (`FeatureValue`, `FeatureSpec`, `HeterogeneousQp`) with domain validation
+- Empirical diagnostics for quasipseudometric properties and induced cover overlap (`qp_diagnostics`, `cover_diagnostics`)
 - Deterministic synthetic datasets (`data`) and evaluation metrics (`eval`)
 - `from_parts` reconstruction for serialized cover/model state
 - Separated error types (`BallError`, `LabeledCoverError`, `ParameterError`, `WeightingError`, `EvalError`)
@@ -23,8 +26,8 @@ Implemented (Rust prototype):
 
 Not implemented yet:
 
+- missing/erroneous data handling (under design)
 - metric/quasipseudometric learning
-- missing/erroneous data handling
 - indexing beyond brute force
 - parallelism, GPU, out-of-core
 - stable public API / packaging
@@ -57,19 +60,19 @@ Not implemented yet:
 - [x] Evaluation utilities (`eval`) and small synthetic datasets (`data`)
 - [x] Model serialization strategy (`from_parts` reconstruction; see [API guide](api.md#serialization-strategy))
 
-## Phase 3 — Robustness and richer data
+## Phase 3 — Robustness and richer data (in progress)
 
-- [ ] Missing-data strategy (missing symbol + quasipseudometric semantics)
-- [ ] Observation-error / noisy-target strategy
-- [ ] Domain constraints on quasipseudometrics and targets
-- [ ] Support for heterogeneous domains (numeric, categorical, strings, graphs)
+- [ ] Missing-data strategy (missing symbol + quasipseudometric semantics; still under design)
+- [x] Observation-error / noisy-target strategy (`NoisyTarget`, `VarianceWeighting`)
+- [x] Domain constraints on quasipseudometrics and targets (`ParameterError`, NaN domain violations)
+- [x] Support for heterogeneous domains (`HeterogeneousQp`: numeric, categorical, text; custom quasipseudometrics for graphs)
 
-## Phase 4 — Learning and analysis
+## Phase 4 — Learning and analysis (in progress)
 
 - [ ] Learn quasipseudometric parameters from data
-- [ ] Diagnostics for induced covers / neighbor graphs / overlap structure
+- [x] Diagnostics for induced covers / neighbor graphs / overlap structure (`qp_diagnostics`, `cover_diagnostics`)
 - [ ] Ensemble/random-arrangement models
-- [ ] Uncertainty-aware predictions
+- [x] Uncertainty-aware predictions (`NoisyTarget` variance propagation)
 
 ## Phase 5 — Performance and interoperability
 

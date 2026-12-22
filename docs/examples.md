@@ -77,6 +77,27 @@ Generated plot (`examples/output/regression_and_classification.svg`):
 
 ![Regression and classification plot](assets/regression_and_classification.svg)
 
+## Noisy and heterogeneous data
+
+```bash
+cargo run --example noisy_and_heterogeneous
+```
+
+This example demonstrates `NoisyTarget`, `VarianceWeighting`,
+`HeterogeneousQp`, and the diagnostic APIs:
+
+- **Noisy regression:** heteroscedastic observations are mixed into a predicted
+  mean and propagated standard deviation; variance-aware weighting favors more
+  precise observations.
+- **Heterogeneous classification:** records combining numeric, categorical,
+  and text features are compared under convex feature weights.
+- **Diagnostics:** the console prints `qp_diagnostics` and `cover_diagnostics`
+  reports for the 1D dataset.
+
+Generated plot (`examples/output/noisy_and_heterogeneous.svg`):
+
+![Noisy observations and propagated uncertainty plot](assets/noisy_and_heterogeneous.svg)
+
 ## Benchmarks
 
 ```bash

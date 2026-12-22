@@ -16,6 +16,9 @@ The current Rust core (`src/`) provides:
 - **`Boundary`** — explicit open/closed boundary policy (`Exclude` / `Include`).
 - **`Candidate` / `Weighting` / `InverseDistanceWeighting`** — candidate selection and convex-combination weighting.
 - **`WeightedMix` / `LabeledBallCover` / `BallCoverRegressor` / `BallCoverClassifier`** — generic target mixing and local/global prediction via `PredictionMode`.
+- **`NoisyTarget` / `VarianceWeighting`** — observation-error propagation and reliability-aware convex weighting.
+- **`HeterogeneousQp`** — convex feature weighting over numeric, categorical, and text fields.
+- **`qp_diagnostics` / `cover_diagnostics`** — empirical quasipseudometric properties, neighbor graphs, and ball overlap.
 - **`data` / `eval`** — deterministic synthetic datasets and evaluation metrics.
 
 ## Quick example

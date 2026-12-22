@@ -366,6 +366,91 @@ assert_eq!(model.predict(&2.0, &abs_qp), Ok(Some(2.0)));
 same way. Full `serde` integration can be added behind a feature flag once the
 public API stabilizes.
 
+## Noisy targets and reliability weighting
+
+`NoisyTarget` implements `WeightedMix` (mean mixed linearly, variance mixed
+quadratically under independence) and `VarianceWeighting` reweights candidates
+by `1 / variance` before normalizing to a convex combination:
+
+```rust
+use ballml::{
+    NoisyTarget, VarianceWeighting, WeightedMix, InverseDistanceWeighting,
+};
+
+let a = NoisyTarget::new(2.0, 1.0).unwrap();
+let b = NoisyTarget::new(6.0, 4.0).unwrap();
+let mixed = NoisyTarget::weighted_mix(&[(0.75, &a), (0.25, &b)]).unwrap();
+assert!((mixed.variance - 0.8125).abs() < 1e-12);
+
+let weighting = VarianceWeighting::new(
+    InverseDistanceWeighting::default(),
+    vec![1.0, 4.0],
+).unwrap();
+assert_eq!(weighting.variances(), &[1.0, 4.0]);
+```
+
+## Heterogeneous records
+
+`HeterogeneousQp` combines normalized numeric, categorical, and text features
+with convex feature weights. Domain violations return `f64::NAN`:
+
+```rust
+use ballml::{FeatureSpec, FeatureValue, HeterogeneousQp, Quasipseudometric};
+
+let qp = HeterogeneousQp::new(
+    vec![
+        FeatureSpec::Numeric { scale: 10.0 },
+        FeatureSpec::Categorical { mismatch: 1.0 },
+        FeatureSpec::Text { scale: 4.0 },
+    ],
+    vec![0.5, 0.3, 0.2],
+).unwrap();
+let a = vec![
+    FeatureValue::numeric(0.0),
+    FeatureValue::categorical("red"),
+    FeatureValue::text("cat"),
+];
+let b = vec![
+    FeatureValue::numeric(5.0),
+    FeatureValue::categorical("blue"),
+    FeatureValue::text("car"),
+];
+assert!((qp.value(&a, &b) - 0.6).abs() < 1e-12);
+```
+
+## Diagnostics
+
+`qp_diagnostics` estimates the relaxed triangle constant `K` and reports
+reflexivity, symmetry, asymmetry, and degenerate pairs on a sample.
+`cover_diagnostics` reports induced radii, directed neighborhoods, and
+reaching ordered ball pairs:
+
+```rust
+use ballml::{
+    cover_diagnostics, qp_diagnostics, BallCover, Boundary, Direction, IntersectionRule,
+};
+
+fn abs_qp(a: &i64, b: &i64) -> f64 { (*a - *b).abs() as f64 }
+
+let points = vec![0_i64, 3_i64, 10_i64];
+let qp_report = qp_diagnostics(&points, &abs_qp).unwrap();
+assert_eq!(qp_report.relaxed_triangle_constant, 1.0);
+assert_eq!(qp_report.degenerate_pairs, 0);
+
+let cover = BallCover::induce(points, &abs_qp).unwrap();
+let report = cover_diagnostics(
+    &cover,
+    &abs_qp,
+    Direction::Forward,
+    Boundary::Include,
+    IntersectionRule::Forward,
+).unwrap();
+assert_eq!(report.points, 3);
+```
+
+See [Robustness and diagnostics](concepts/robustness-and-diagnostics.md) for
+the domain-validation and variance-propagation rules.
+
 ## Error types
 
 Errors are separated by concern:
@@ -374,9 +459,9 @@ Errors are separated by concern:
 |---|---|
 | `BallError` | `Ball::new`, `Ball::induced`, `induce_balls`, `induced_radii`, `RadiusIndex::induced_radii`, `BallCover::from_parts` |
 | `LabeledCoverError` | `LabeledBallCover::induce` / `from_parts`, model constructors (wraps `BallError` via `Induction`) |
-| `ParameterError` | `LpQp::new` |
+| `ParameterError` | `LpQp::new`, `HeterogeneousQp::new` / `uniform`, `NoisyTarget::new`, `VarianceWeighting::new` |
 | `WeightingError` | `weight_candidates`, `predict_global`, `predict_local`, model `predict` |
-| `EvalError` | `regression_metrics`, `classification_accuracy` |
+| `EvalError` | `regression_metrics`, `classification_accuracy`, `qp_diagnostics`, `cover_diagnostics` |
 
 ```rust
 use ballml::{Ball, BallError, LabeledBallCover, LabeledCoverError};

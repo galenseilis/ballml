@@ -15,6 +15,7 @@ nav = [
     "concepts/quasipseudometrics-and-balls.md",
     "concepts/local-and-global-approximation.md",
     "concepts/weighting.md",
+    "concepts/robustness-and-diagnostics.md",
   ] },
   { "API guide" = "api.md" },
   { "Examples" = "examples.md" },

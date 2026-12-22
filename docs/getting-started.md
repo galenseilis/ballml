@@ -23,6 +23,7 @@ The repository includes runnable examples that print diagnostics and write SVG p
 cargo run --example local_vs_global
 cargo run --example induced_balls_2d
 cargo run --example regression_and_classification
+cargo run --example noisy_and_heterogeneous
 ```
 
 See [Examples](examples.md) for what each example demonstrates, and run
@@ -69,8 +70,11 @@ The generated site is written to `site/` (configured in `zensical.toml`).
 │   ├── direction.rs    # Direction and IntersectionRule
 │   ├── error.rs        # separated error types
 │   ├── eval.rs         # regression and classification metrics
+│   ├── heterogeneous.rs  # FeatureValue, FeatureSpec, HeterogeneousQp
 │   ├── index.rs        # RadiusIndex, BruteForceIndex, DistanceMatrix
 │   ├── model.rs        # BallCoverRegressor, BallCoverClassifier, PredictionMode
+│   ├── noisy.rs        # NoisyTarget and VarianceWeighting
+│   ├── diagnostics.rs  # qp_diagnostics and cover_diagnostics
 │   ├── predict.rs      # WeightedMix and LabeledBallCover
 │   ├── quasipseudometric.rs  # Quasipseudometric trait and built-in implementations
 │   └── weight.rs       # candidates, Weighting, InverseDistanceWeighting
